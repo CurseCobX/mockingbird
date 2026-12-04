@@ -50,7 +50,7 @@
         "markdown-it-link-attributes": "4.0.1",
         "markdown-it-multimd-table": "4.2.3",
         "markdown-it-underline": "1.0.1",
-        "mupdf": "1.28.0",
+        "mupdf": "1.28.6",
         "nuxt": "4.4.8",
         "nuxt-auth-utils": "0.5.34",
         "nuxt-color-picker": "1.2.8",
