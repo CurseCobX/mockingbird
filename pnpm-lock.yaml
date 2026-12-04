@@ -85,8 +85,8 @@ importers:
         specifier: ^3.10.2
         version: 3.10.2
       liquidjs:
-        specifier: 10.27.2
-        version: 10.27.2
+        specifier: 10.31.0
+        version: 10.31.0
       lucide-vue-next:
         specifier: 1.0.0
         version: 1.0.0(vue@3.5.39(typescript@6.0.3))
@@ -5215,8 +5215,8 @@ packages:
   linkify-it@5.0.2:
     resolution: {integrity: sha512-ONTm2jCMAVZjgQa/Fy1kScXsuOoF5NPTsoFBdE1KVIZ2vAh/r9+Bqo+0jINCBYnavTPQZz38QzFTme79ENoN3Q==}
 
-  liquidjs@10.27.2:
-    resolution: {integrity: sha512-kvknfAEtOHjHkAAv7GxLEJh8ghpMQm3Fc4uWVyF7hERSTsSRsdC7saWs0p5aDG7GDcWsu5o+T4232O+8KZO55w==}
+  liquidjs@10.31.0:
+    resolution: {integrity: sha512-6yfvjC3XjxwKDeT/nrHXNlz2bO62RM+bHtbadf4f3o1nGkCQbBfWKh8rg1WIPfc59Te4BJOpY337GvmfaizeHA==}
     engines: {node: '>=16'}
     hasBin: true
 
@@ -12409,7 +12409,7 @@ snapshots:
     dependencies:
       uc.micro: 2.1.0
 
-  liquidjs@10.27.2:
+  liquidjs@10.31.0:
     dependencies:
       commander: 10.0.1
 
