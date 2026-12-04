@@ -125,6 +125,55 @@ export async function requirePaidUser(event: H3Event): Promise<AuthContext & { u
   return ctx
 }
 
+const ASSET_ACCESS_CACHE_TTL_MS = 60_000
+const assetAccessCache = new Map<string, { hasAccess: boolean, expiresAt: number }>()
+
+/**
+ * Fast-path paid check for high-volume immutable test PNG asset reads:
+ * always verifies the signed HTTP-only session cookie first, then caches the
+ * DB access lookup for 60s per warm container to avoid 100+ redundant DB round-trips.
+ */
+export async function requirePaidUserForAsset(event: H3Event): Promise<string> {
+  const session = await getUserSession(event)
+  const sessionEmail = typeof session?.user?.email === 'string'
+    ? session.user.email.trim().toLowerCase()
+    : ''
+
+  if (!sessionEmail) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: 'Authentication required. Please sign in with Google.',
+    })
+  }
+
+  const adminUnlocked = Boolean((session?.user as { adminUnlocked?: boolean } | undefined)?.adminUnlocked)
+  if (adminUnlocked || isAdminEmail(sessionEmail)) {
+    return sessionEmail
+  }
+
+  const now = Date.now()
+  const cached = assetAccessCache.get(sessionEmail)
+  if (cached && cached.expiresAt > now) {
+    if (!cached.hasAccess) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Paid access required. Complete verification on /unlock.',
+      })
+    }
+    return sessionEmail
+  }
+
+  const ctx = await requirePaidUser(event)
+  if (assetAccessCache.size > 2000) {
+    assetAccessCache.clear()
+  }
+  assetAccessCache.set(sessionEmail, {
+    hasAccess: ctx.hasAccess,
+    expiresAt: now + ASSET_ACCESS_CACHE_TTL_MS,
+  })
+  return sessionEmail
+}
+
 export async function requireAdminUser(event: H3Event): Promise<AuthContext & { user: DbUserRow }> {
   const ctx = await requireAuthenticatedUser(event)
   if (!ctx.adminUnlocked) {

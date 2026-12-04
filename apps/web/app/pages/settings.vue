@@ -202,7 +202,7 @@
         </div>
       </section>
 
-      <!-- Quizrr Analytics Ideal Time Benchmarks -->
+      <!-- Attempt Analytics Ideal Time Benchmarks -->
       <section class="lg-card p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>

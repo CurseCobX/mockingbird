@@ -59,6 +59,22 @@
       </section>
 
       <!-- Bookmarks Feed -->
+      <div
+        v-if="lensNotice"
+        class="lg-card border border-cyan-400/35 bg-cyan-500/15 px-4 py-3 text-xs text-cyan-100 flex flex-wrap items-center justify-between gap-2"
+      >
+        <span>{{ lensNotice }}</span>
+        <a
+          v-if="lensNeedsManualOpen"
+          href="https://lens.google.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lg-pill px-3 py-1 text-[11px] font-bold bg-cyan-400 text-slate-950"
+        >
+          Open Google Lens
+        </a>
+      </div>
+
       <div v-if="loading" class="lg-card p-8 text-center text-sm lg-text-muted">
         Loading your Revision Notebook...
       </div>
@@ -93,6 +109,20 @@
                 </option>
               </select>
 
+              <button
+                type="button"
+                :disabled="copyingLens || !(item.assetKeys && item.assetKeys.length)"
+                class="lg-pill px-3 py-1.5 text-xs font-bold text-cyan-200 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 disabled:opacity-45 flex items-center gap-1 cursor-pointer"
+                @click="copyQuestionAndOpenLens(item.testId, item.assetKeys || [])"
+              >
+                <Icon
+                  :name="copyingLens ? 'mdi:loading' : 'mdi:image-search-outline'"
+                  size="0.9rem"
+                  :class="copyingLens ? 'animate-spin' : ''"
+                />
+                <span>Google Lens</span>
+              </button>
+
               <a
                 :href="googleSearchUrl(item)"
                 target="_blank"
@@ -100,7 +130,7 @@
                 class="lg-pill px-3 py-1.5 text-xs font-semibold lg-text-secondary hover:bg-white/15 flex items-center gap-1"
               >
                 <Icon name="mdi:google" size="0.9rem" />
-                <span>Search</span>
+                <span>Web Search</span>
               </a>
 
               <button
@@ -172,6 +202,7 @@ const searchQuery = ref('')
 const selectedTag = ref('')
 const selectedTestId = ref('')
 const savedNoticeId = ref('')
+const { copyingLens, lensNotice, lensNeedsManualOpen, copyQuestionAndOpenLens, buildCleanGoogleSearchUrl } = useQuestionLensSearch()
 
 const availableTags = computed(() => {
   const tags = new Set<string>(MISTAKE_TAGS)
@@ -206,8 +237,7 @@ const filteredBookmarks = computed(() => {
 })
 
 function googleSearchUrl(item: NotebookBookmark): string {
-  const query = `JEE ${item.section} question ${item.note ? item.note.slice(0, 80) : item.testTitle}`
-  return `https://www.google.com/search?q=${encodeURIComponent(query)}`
+  return buildCleanGoogleSearchUrl(item.section, item.note)
 }
 
 async function fetchBookmarks() {

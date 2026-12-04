@@ -184,9 +184,23 @@
 
           <!-- Launch CTA -->
           <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-            <p class="text-xs text-slate-600">
-              Your answers, navigation events, and time spent are auto-saved locally every 15 seconds and graded strictly server-side on submit.
-            </p>
+            <div class="space-y-1">
+              <p class="text-xs text-slate-600">
+                Your answers, navigation events, and time spent are auto-saved locally every 15 seconds and graded strictly server-side on submit.
+              </p>
+              <p
+                v-if="assetPreloadStats.total > 0"
+                class="text-[11px] font-semibold"
+                :class="assetPreloadStats.loaded >= assetPreloadStats.total ? 'text-emerald-700' : 'text-sky-700'"
+              >
+                <span v-if="assetPreloadStats.loaded >= assetPreloadStats.total">
+                  All {{ assetPreloadStats.total }} question images preloaded in memory (instant switching ready).
+                </span>
+                <span v-else>
+                  Preloading question images in background: {{ assetPreloadStats.loaded }} / {{ assetPreloadStats.total }} ready...
+                </span>
+              </p>
+            </div>
             <button
               type="button"
               class="w-full sm:w-auto shrink-0 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 py-3.5 text-sm shadow-xl transition cursor-pointer"
@@ -842,7 +856,7 @@
 
       <div v-if="submitState.isSubmitting" class="flex m-auto p-6">
         <p class="text-xl font-semibold text-center">
-          Evaluating answers &amp; computing Quizrr+ telemetry on server...
+          Evaluating answers &amp; computing deep performance telemetry on server...
         </p>
       </div>
 
@@ -1322,6 +1336,7 @@ function changeCurrentQuestion(
       }
 
       testLogger.currentQuestion(via, currentQueId, newSection !== null ? currentSection : null)
+      prioritizeNearbyQuestions(currentQueId)
       persistDraftToLocalStorage()
     }
   }
@@ -1816,7 +1831,101 @@ function initializeRunnerState() {
   testState.isQImgBlobUrlsLoaded = true
   testState.isTestReady = true
 
+  startAssetPreloader(newUrls)
   loadDraftFromLocalStorage()
+}
+
+interface PreloadQueueItem {
+  queId: number
+  idx: number
+  url: string
+}
+
+const assetPreloadStats = reactive({ loaded: 0, total: 0 })
+const preloadQueue: PreloadQueueItem[] = []
+const preloadedUrlCache = new Map<string, string>()
+const createdBlobUrls: string[] = []
+let preloaderAborted = false
+let preloaderActive = false
+
+function prioritizeNearbyQuestions(centerQueId: number) {
+  if (preloadQueue.length <= 1) return
+  const priorityIds = new Set([centerQueId, centerQueId + 1, centerQueId + 2, centerQueId + 3, centerQueId - 1])
+  const front: PreloadQueueItem[] = []
+  const rest: PreloadQueueItem[] = []
+  for (const item of preloadQueue) {
+    if (priorityIds.has(item.queId)) front.push(item)
+    else rest.push(item)
+  }
+  preloadQueue.splice(0, preloadQueue.length, ...front, ...rest)
+}
+
+function applyPreloadedBlobUrl(queId: number, idx: number, expectedUrl: string, blobUrl: string) {
+  const arr = testQuestionsUrls.value?.[queId]
+  if (!arr || arr[idx] !== expectedUrl) return
+  const updated = [...arr]
+  updated[idx] = blobUrl
+  testQuestionsUrls.value = {
+    ...testQuestionsUrls.value,
+    [queId]: updated,
+  }
+}
+
+async function runPreloaderWorker() {
+  while (!preloaderAborted) {
+    const item = preloadQueue.shift()
+    if (!item) break
+
+    const existingBlob = preloadedUrlCache.get(item.url)
+    if (existingBlob) {
+      applyPreloadedBlobUrl(item.queId, item.idx, item.url, existingBlob)
+      assetPreloadStats.loaded++
+      continue
+    }
+
+    try {
+      const res = await fetch(item.url, { credentials: 'include' })
+      if (!res.ok || preloaderAborted) continue
+      const blob = await res.blob()
+      if (preloaderAborted) continue
+      const objUrl = URL.createObjectURL(blob)
+      preloadedUrlCache.set(item.url, objUrl)
+      createdBlobUrls.push(objUrl)
+      applyPreloadedBlobUrl(item.queId, item.idx, item.url, objUrl)
+    }
+    catch {}
+    finally {
+      assetPreloadStats.loaded++
+    }
+  }
+}
+
+function startAssetPreloader(urlsByQueId: QuestionsImageUrls) {
+  if (!import.meta.client || preloaderActive) return
+  preloaderActive = true
+  preloaderAborted = false
+  preloadQueue.length = 0
+
+  const entries = Object.entries(urlsByQueId)
+    .map(([idStr, list]) => ({ queId: Number(idStr), list }))
+    .sort((a, b) => a.queId - b.queId)
+
+  for (const entry of entries) {
+    entry.list.forEach((url, idx) => {
+      if (typeof url === 'string' && url.startsWith('/api/asset/')) {
+        preloadQueue.push({ queId: entry.queId, idx, url })
+      }
+    })
+  }
+
+  assetPreloadStats.loaded = 0
+  assetPreloadStats.total = preloadQueue.length
+  if (preloadQueue.length === 0) return
+
+  const workerCount = Math.min(8, preloadQueue.length)
+  for (let i = 0; i < workerCount; i++) {
+    void runPreloaderWorker()
+  }
 }
 
 function onBeforeUnloadCallback(e: Event) {
@@ -1839,6 +1948,12 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  preloaderAborted = true
+  preloadQueue.length = 0
+  for (const url of createdBlobUrls) {
+    URL.revokeObjectURL(url)
+  }
+  createdBlobUrls.length = 0
   if (autosaveTimer) clearInterval(autosaveTimer)
   if (sparkleTimer) clearTimeout(sparkleTimer)
   window.removeEventListener('beforeunload', onBeforeUnloadCallback)

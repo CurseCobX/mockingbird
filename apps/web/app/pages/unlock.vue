@@ -7,7 +7,7 @@
       <div class="absolute -bottom-32 left-1/3 size-[28rem] rounded-full bg-indigo-500/20 blur-[110px]" />
     </div>
 
-    <div class="relative z-10 mx-auto w-full max-w-4xl">
+    <div class="relative z-10 mx-auto w-full max-w-5xl space-y-8">
       <div class="liquid-glass rounded-[2rem] p-6 sm:p-10">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-white/15">
           <div>
@@ -19,7 +19,7 @@
               Unlock Mockingbird JEE CBT
             </h1>
             <p class="mt-1 text-sm text-slate-300">
-              Full access to all curated mock tests, Quizrr-grade analytics, and Mistake Notebook.
+              Full access to all curated mock tests, deep attempt &amp; percentile analytics, Google Lens solutions, and Mistake Notebook.
             </p>
           </div>
           <div class="liquid-pill px-5 py-3 text-right shrink-0">
@@ -219,6 +219,8 @@
           </a>
         </div>
       </div>
+
+      <PromoFeatureShowcase />
     </div>
   </div>
 </template>

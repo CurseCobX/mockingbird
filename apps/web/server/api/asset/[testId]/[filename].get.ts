@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { requirePaidUser } from '../../../utils/auth'
+import { requirePaidUserForAsset } from '../../../utils/auth'
 import { getSupabaseAdmin } from '../../../utils/supabase'
 
 const uuidSchema = z.string().uuid()
 
 export default defineEventHandler(async (event) => {
-  await requirePaidUser(event)
+  await requirePaidUserForAsset(event)
 
   const rawTestId = getRouterParam(event, 'testId')
   const rawFilename = getRouterParam(event, 'filename')
@@ -42,6 +42,6 @@ export default defineEventHandler(async (event) => {
 
   const arrayBuffer = await data.arrayBuffer()
   setResponseHeader(event, 'Content-Type', 'image/png')
-  setResponseHeader(event, 'Cache-Control', 'private, max-age=3600')
+  setResponseHeader(event, 'Cache-Control', 'private, max-age=86400, immutable')
   return Buffer.from(arrayBuffer)
 })

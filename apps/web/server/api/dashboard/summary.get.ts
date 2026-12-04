@@ -1,6 +1,6 @@
 import { requirePaidUser } from '../../utils/auth'
 import { getSupabaseAdmin } from '../../utils/supabase'
-import type { QuizrrAnalyticsPayload } from '../../utils/grading'
+import type { DeepAnalyticsPayload } from '../../utils/grading'
 
 function normalizePcmKey(subject: string): 'Physics' | 'Chemistry' | 'Mathematics' | null {
   const s = subject.trim().toLowerCase()
@@ -132,7 +132,7 @@ export default defineEventHandler(async (event) => {
     list.push({ id: att.id, score, maxMarks, accuracy, percentile, createdAt: att.created_at })
     attemptsByTest.set(att.test_id, list)
 
-    const analytics = (att.analytics_json || {}) as Partial<QuizrrAnalyticsPayload>
+    const analytics = (att.analytics_json || {}) as Partial<DeepAnalyticsPayload>
     if (Array.isArray(analytics.subjectBreakdown)) {
       for (const sub of analytics.subjectBreakdown) {
         const pcmKey = normalizePcmKey(sub.subject)

@@ -29,7 +29,7 @@ create table if not exists public.tests (
   created_at timestamptz not null default now()
 );
 
--- 3. Attempts table (graded server-side; analytics_json stores Quizrr-grade metrics)
+-- 3. Attempts table (graded server-side; analytics_json stores deep performance & telemetry metrics)
 create table if not exists public.attempts (
   id uuid primary key default gen_random_uuid(),
   test_id uuid not null references public.tests(id) on delete cascade,

@@ -2,7 +2,7 @@
   <div class="flex flex-col grow min-h-0 overflow-y-auto px-3 sm:px-6 pb-12 pt-2">
     <div v-if="loading" class="m-auto flex flex-col items-center gap-3 py-16">
       <Icon name="mdi:loading" size="2.4rem" class="animate-spin text-emerald-400" />
-      <span class="text-sm lg-text-muted">Loading Quizrr+ analysis &amp; peer benchmarks...</span>
+      <span class="text-sm lg-text-muted">Loading Mockingbird analysis &amp; peer benchmarks...</span>
     </div>
 
     <div v-else-if="loadError" class="m-auto text-center space-y-4 py-16">
@@ -84,7 +84,7 @@
       </section>
 
       <!-- TAB 1: Overview & Peer Benchmarks (also holds the Export Glass Scorecard surface) -->
-      <div v-show="activeTab === 'overview'" class="space-y-5">
+      <div v-if="activeTab === 'overview'" class="space-y-5">
         <!-- Exportable Liquid Glass Scorecard Card -->
         <div ref="scorecardExportRef" class="lg-card p-5 sm:p-6 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/10 pb-3">
@@ -284,13 +284,14 @@
               :chart-data-state="chartDataState"
               :test-result-questions-data="testResultQuestionsData"
               :chart-colors="chartColors"
+              :is-light-mode="glassMode === 'light'"
             />
           </div>
         </div>
       </div>
 
       <!-- TAB 2: Score Potential & Interactive What-If Simulator -->
-      <div v-show="activeTab === 'potential'" class="space-y-5">
+      <div v-if="activeTab === 'potential'" class="space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <section class="lg:col-span-5 lg-card p-5 space-y-4">
             <div>
@@ -460,8 +461,8 @@
         </section>
       </div>
 
-      <!-- TAB 3: Attempt Analysis (4 Quizrr Buckets + Ideal-Time Sliders) -->
-      <div v-show="activeTab === 'attempts'" class="space-y-5">
+      <!-- TAB 3: Attempt Analysis (4 Attempt Buckets + Ideal-Time Sliders) -->
+      <div v-if="activeTab === 'attempts'" class="space-y-5">
         <section class="lg-card p-5 space-y-4">
           <div>
             <h2 class="text-base font-bold lg-text-primary">Per-Subject Ideal Time Sliders</h2>
@@ -628,7 +629,7 @@
       </div>
 
       <!-- TAB 4: Time & Stamina Analysis -->
-      <div v-show="activeTab === 'time'" class="space-y-5">
+      <div v-if="activeTab === 'time'" class="space-y-5">
         <div
           v-if="analytics.fatigueAlert?.triggered"
           class="lg-card p-4 border-amber-400/45 bg-amber-500/15 flex items-center gap-3"
@@ -775,7 +776,7 @@
       </div>
 
       <!-- TAB 5: Question Journey -->
-      <div v-show="activeTab === 'journey'" class="space-y-5">
+      <div v-if="activeTab === 'journey'" class="space-y-5">
         <!-- Red-flagged Wrong Attempt, Previously Correct -->
         <section class="lg-card p-5 space-y-3 border-rose-500/35">
           <div class="flex items-center justify-between">
@@ -889,7 +890,7 @@
       </div>
 
       <!-- TAB 6: Qs-by-Qs Review & Painful Qs -->
-      <div v-show="activeTab === 'questions'" class="space-y-4">
+      <div v-if="activeTab === 'questions'" class="space-y-4">
         <section class="lg-card p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap gap-1.5">
@@ -1093,18 +1094,56 @@
               </div>
             </div>
 
-            <!-- Mistake Tag + Save to Revision Notebook + 1-Click Search on Google -->
+            <!-- Mistake Tag + Save to Revision Notebook + Google Lens Image Search -->
             <div class="rounded-2xl bg-white/5 border border-white/15 p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-bold lg-text-primary">Save to Revision Notebook</span>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold lg-text-primary">Save &amp; Search Solutions</span>
+                <button
+                  type="button"
+                  :disabled="copyingLens || getAssetFilenames(inspectedQuestion).length === 0"
+                  class="lg-pill px-3.5 py-1.5 text-xs font-bold text-cyan-200 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 disabled:opacity-45 flex items-center gap-1.5 cursor-pointer"
+                  @click="copyQuestionAndOpenLens(attempt!.testId, getAssetFilenames(inspectedQuestion))"
+                >
+                  <Icon
+                    :name="copyingLens ? 'mdi:loading' : 'mdi:image-search-outline'"
+                    size="0.95rem"
+                    :class="copyingLens ? 'animate-spin' : ''"
+                  />
+                  <span>{{ copyingLens ? 'Preparing PNG...' : 'Copy Q Image & Google Lens' }}</span>
+                </button>
+              </div>
+
+              <div
+                v-if="lensNotice"
+                class="rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-3 py-2 text-xs text-cyan-100 leading-relaxed flex flex-wrap items-center justify-between gap-2"
+              >
+                <span>{{ lensNotice }}</span>
                 <a
-                  :href="googleSearchUrlForQuestion(inspectedQuestion)"
+                  v-if="lensNeedsManualOpen"
+                  href="https://lens.google.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="lg-pill px-3 py-1.5 text-xs font-bold text-cyan-300 bg-cyan-500/15 hover:bg-cyan-500/25 flex items-center gap-1.5"
+                  class="lg-pill px-2.5 py-1 text-[11px] font-bold bg-cyan-400 text-slate-950"
                 >
-                  <Icon name="mdi:google" size="0.95rem" />
-                  <span>Search on Google</span>
+                  Open Google Lens
+                </a>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  v-model="lensKeywordQuery"
+                  type="text"
+                  placeholder="Optional keywords from question (e.g. 'block on wedge friction' or formula)..."
+                  class="flex-1 rounded-xl border border-white/15 bg-slate-900/70 px-3 py-1.5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                >
+                <a
+                  :href="buildCleanGoogleSearchUrl(inspectedQuestion.subject, lensKeywordQuery || inspectorNote)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="lg-pill px-3 py-1.5 text-xs font-semibold lg-text-secondary hover:bg-white/15 flex items-center justify-center gap-1.5 shrink-0"
+                >
+                  <Icon name="mdi:google" size="0.9rem" />
+                  <span>Web Search</span>
                 </a>
               </div>
 
@@ -1155,7 +1194,7 @@
 <script setup lang="ts">
 import { toPng } from 'html-to-image'
 import type { LineSeriesOption, PieSeriesOption } from 'echarts/types/dist/shared'
-import type { QuizrrAnalyticsPayload } from '../../../server/utils/grading'
+import type { DeepAnalyticsPayload } from '../../../server/utils/grading'
 
 interface AttemptDetailResponse {
   id: string
@@ -1165,7 +1204,7 @@ interface AttemptDetailResponse {
   maxMarks: number
   accuracy: number
   attemptJson: TestResultJsonOutput
-  analyticsJson: QuizrrAnalyticsPayload
+  analyticsJson: DeepAnalyticsPayload
   assetManifest: Record<string, string[]>
   createdAt: string
   peerBenchmarks: {
@@ -1228,6 +1267,7 @@ const attemptId = computed(() => String(route.params.attemptId))
 const { session } = useMockingbirdSession()
 const { glassMode } = useLiquidGlassTheme()
 const { idealTimes, loadIdealTimes } = useIdealTimePreferences()
+const { copyingLens, lensNotice, lensNeedsManualOpen, copyQuestionAndOpenLens, buildCleanGoogleSearchUrl } = useQuestionLensSearch()
 
 const loading = ref(true)
 const loadError = ref('')
@@ -1261,7 +1301,12 @@ const inspectorTag = ref('Conceptual')
 const inspectorNote = ref('')
 const savingInspectorBookmark = ref(false)
 const inspectorSavedMsg = ref('')
+const lensKeywordQuery = ref('')
 const savedBookmarksMap = reactive<Record<number, { mistakeTag: string, note: string }>>({})
+
+watch(inspectedQuestion, () => {
+  lensKeywordQuery.value = ''
+})
 
 const targetScore = computed(() => session.value?.user?.targetScore ?? 200)
 const analytics = computed(() => attempt.value!.analyticsJson)
@@ -1779,11 +1824,6 @@ async function saveInspectorToNotebook() {
   }
 }
 
-function googleSearchUrlForQuestion(q: TestResultQuestionData): string {
-  const query = `JEE ${q.subject} ${q.section} ${inspectorNote.value ? inspectorNote.value.slice(0, 70) : attempt.value?.testTitle || ''}`
-  return `https://www.google.com/search?q=${encodeURIComponent(query)}`
-}
-
 async function exportGlassScorecard() {
   if (!scorecardExportRef.value) return
   exportingScorecard.value = true
@@ -1804,7 +1844,9 @@ async function exportGlassScorecard() {
 }
 
 const scorePotentialChartOption = computed(() => {
-  const pots = analytics.value?.scorePotential || []
+  const currentAnalytics = analytics.value
+  const pots = currentAnalytics?.scorePotential || []
+  const currentScore = Number.isFinite(currentAnalytics?.score) ? currentAnalytics.score : 0
   return {
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
@@ -1824,13 +1866,13 @@ const scorePotentialChartOption = computed(() => {
       {
         name: 'Fix to Correct',
         type: 'bar',
-        data: [analytics.value.score, ...pots.map(p => p.potentialScore)],
+        data: [currentScore, ...pots.map(p => p.potentialScore)],
         itemStyle: { color: '#34d399', borderRadius: [8, 8, 0, 0] },
       },
       {
         name: 'Avoid Negative Only',
         type: 'bar',
-        data: [analytics.value.score, ...pots.map(p => p.noNegativeScore)],
+        data: [currentScore, ...pots.map(p => p.noNegativeScore)],
         itemStyle: { color: '#38bdf8', borderRadius: [8, 8, 0, 0] },
       },
     ],
@@ -1910,15 +1952,24 @@ const phaseBreakdownChartOption = computed(() => {
 })
 
 const peerDistributionChartOption = computed(() => {
-  const scores = attempt.value?.peerBenchmarks?.peerScores || []
+  const rawScores = attempt.value?.peerBenchmarks?.peerScores || []
   const maxM = Math.max(100, analytics.value?.maxMarks || 300)
   const step = maxM > 200 ? 50 : 25
   const bins: Array<{ label: string, count: number, isOwn: boolean }> = []
-  const userScore = analytics.value?.score ?? 0
+  const userScore = Number.isFinite(analytics.value?.score) ? analytics.value.score : 0
+  const effectiveScores = rawScores.length > 0 ? rawScores : (analytics.value ? [userScore] : [])
+
+  if (userScore < 0 || effectiveScores.some(s => s < 0)) {
+    bins.push({
+      label: '< 0',
+      count: effectiveScores.filter(s => s < 0).length,
+      isOwn: userScore < 0,
+    })
+  }
 
   for (let start = 0; start < maxM; start += step) {
     const end = Math.min(maxM, start + step)
-    const count = scores.filter(s => s >= start && (end === maxM ? s <= end : s < end)).length
+    const count = effectiveScores.filter(s => s >= start && (end === maxM ? s <= end : s < end)).length
     const isOwn = userScore >= start && (end === maxM ? userScore <= end : userScore < end)
     bins.push({ label: `${start}-${end}`, count, isOwn })
   }
@@ -1926,8 +1977,8 @@ const peerDistributionChartOption = computed(() => {
   return {
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
-    grid: { left: 36, right: 16, top: 20, bottom: 28 },
-    xAxis: { type: 'category', data: bins.map(b => b.label), axisLabel: { color: chartTextColor.value, fontSize: 11 } },
+    grid: { left: 36, right: 16, top: 20, bottom: 32 },
+    xAxis: { type: 'category', data: bins.map(b => b.label), axisLabel: { color: chartTextColor.value, fontSize: 11, interval: 0, rotate: bins.length > 7 ? 20 : 0 } },
     yAxis: { type: 'value', minInterval: 1, axisLabel: { color: chartTextColor.value }, splitLine: { lineStyle: { color: 'rgba(148,163,184,0.16)' } } },
     series: [{
       name: 'Attempts',
@@ -1982,15 +2033,24 @@ const subjectBucketChartOption = computed(() => {
 
 const pacingTrajectoryChartOption = computed(() => {
   const logs = testResultJsonData.value?.testLogs || []
-  const durSec = testResultJsonData.value?.testConfig?.testDurationInSeconds || 10800
-  const startedRemaining = logs.find(l => l.type === 'testStarted')?.testTime ?? durSec
+  const rawDur = testResultJsonData.value?.testConfig?.testDurationInSeconds
+  const durSec = typeof rawDur === 'number' && Number.isFinite(rawDur) && rawDur > 0 ? rawDur : 10800
+  const totalMins = Math.max(30, Math.round(durSec / 60))
+  const rawStarted = logs.find(l => l.type === 'testStarted')?.testTime
+  const startedRemaining = typeof rawStarted === 'number' && Number.isFinite(rawStarted) ? rawStarted : durSec
 
-  // Determine final saved elapsed minute for each answered question
+  // Determine final saved elapsed minute (or fallback last touch/visit) for each answered question
   const finalSavedMin = new Map<number, number>()
+  const lastVisitedMin = new Map<number, number>()
   for (const log of logs) {
-    if (log.type === 'answerSaved' && log.current?.queId) {
-      const elapsedMin = Math.max(0, Math.min(Math.ceil(durSec / 60), Math.round((startedRemaining - log.testTime) / 60)))
-      finalSavedMin.set(log.current.queId, elapsedMin)
+    const qId = Number(log.current?.queId)
+    if (!Number.isFinite(qId) || qId <= 0 || typeof log.testTime !== 'number' || !Number.isFinite(log.testTime)) continue
+    const elapsedMin = Math.max(0, Math.min(totalMins, Math.round((startedRemaining - log.testTime) / 60)))
+    if (log.type === 'currentQuestion') {
+      lastVisitedMin.set(qId, elapsedMin)
+    }
+    else if (log.type === 'answerSaved' || log.type === 'currentAnswer') {
+      finalSavedMin.set(qId, elapsedMin)
     }
   }
 
@@ -1998,12 +2058,14 @@ const pacingTrajectoryChartOption = computed(() => {
   for (const q of allQuestionsList.value) {
     if (q.result.status === 'notConsidered') continue
     if (q.status === 'answered' || q.status === 'markedAnswered') {
-      events.push({ min: finalSavedMin.get(q.queId) ?? 0, marks: q.result.marks })
+      const qId = Number(q.queId)
+      const min = finalSavedMin.get(qId) ?? lastVisitedMin.get(qId) ?? 0
+      const marks = Number.isFinite(q.result.marks) ? q.result.marks : 0
+      events.push({ min, marks })
     }
   }
   events.sort((a, b) => a.min - b.min)
 
-  const totalMins = Math.max(30, Math.round(durSec / 60))
   const checkpoints: number[] = []
   for (let m = 0; m <= totalMins; m += 15) checkpoints.push(m)
   if (checkpoints[checkpoints.length - 1] !== totalMins) checkpoints.push(totalMins)
@@ -2030,8 +2092,8 @@ const pacingTrajectoryChartOption = computed(() => {
     grid: { left: 42, right: 42, top: 36, bottom: 28 },
     xAxis: { type: 'category', data: checkpoints.map(m => `${m}m`), axisLabel: { color: chartTextColor.value, fontSize: 11 } },
     yAxis: [
-      { type: 'value', name: 'Score', axisLabel: { color: chartTextColor.value }, splitLine: { lineStyle: { color: 'rgba(148,163,184,0.16)' } } },
-      { type: 'value', name: 'Qs', axisLabel: { color: chartTextColor.value }, splitLine: { show: false } },
+      { type: 'value', name: 'Score', nameTextStyle: { color: chartTextColor.value }, axisLabel: { color: chartTextColor.value }, splitLine: { lineStyle: { color: 'rgba(148,163,184,0.16)' } } },
+      { type: 'value', name: 'Qs', nameTextStyle: { color: chartTextColor.value }, minInterval: 1, axisLabel: { color: chartTextColor.value }, splitLine: { show: false } },
     ],
     series: [
       { name: 'Cumulative Score', type: 'line', smooth: true, data: scoreSeries, itemStyle: { color: '#34d399' }, lineStyle: { width: 3 } },
@@ -2179,13 +2241,23 @@ function buildChartsAndScoreCards(data: TestResultJsonOutput, testId: string, ma
   }))
 
   const testLogs = data.testLogs || []
-  const startTime = testLogs.find(l => l.type === 'testStarted')?.testTime ?? data.testConfig.testDurationInSeconds
-  const finishTime = [...testLogs].reverse().find(l => l.type === 'testFinished')?.testTime ?? 0
+  const rawStart = testLogs.find(l => l.type === 'testStarted')?.testTime
+  const startTime = typeof rawStart === 'number' && Number.isFinite(rawStart)
+    ? rawStart
+    : (data.testConfig.testDurationInSeconds || 10800)
+  const rawFinish = [...testLogs].reverse().find(l => l.type === 'testFinished')?.testTime
+  const finishTime = typeof rawFinish === 'number' && Number.isFinite(rawFinish) ? rawFinish : 0
   const currentLogs = testLogs
-    .filter(l => l.type === 'currentQuestion')
+    .filter(l =>
+      l.type === 'currentQuestion'
+      && l.current?.queId != null
+      && typeof l.testTime === 'number'
+      && Number.isFinite(l.testTime)
+      && Boolean(questionsMap[l.current.queId]),
+    )
     .map(l => ({
       queId: l.current.queId,
-      startTime: Math.round((Math.abs(startTime - l.testTime) / 60) * 100) / 100,
+      startTime: Math.max(0, Math.round((Math.abs(startTime - l.testTime) / 60) * 100) / 100),
     }))
 
   const seriesByStatus: Record<QuestionResult['status'], Array<{ value: [Numberish, string], symbol?: 'roundRect', itemStyle?: { color: string } }>> = {
@@ -2233,8 +2305,9 @@ function buildChartsAndScoreCards(data: TestResultJsonOutput, testId: string, ma
   })
 
   if (lastArr.length > 0) {
+    const endMin = Math.max(lastStartTime, Math.round((Math.abs(startTime - finishTime) / 60) * 100) / 100)
     lastArr.push({
-      value: [Math.round((Math.abs(startTime - finishTime) / 60) * 100) / 100, String(lastQueId)],
+      value: [endMin, String(lastQueId)],
       symbol: 'roundRect',
       itemStyle: symbolItemStyle,
     })

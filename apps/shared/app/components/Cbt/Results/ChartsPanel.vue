@@ -1,36 +1,52 @@
 <template>
   <div>
-    <div class="grid grid-cols-6 w-full gap-2 px-2 h-auto sm:px-4">
-      <div class="flex-1 mx-4 sm:mx-0 col-span-6 sm:col-span-3 md:col-span-2 h-112">
-        <!-- Here goes the pie chart for the test result summary -->
+    <div class="grid grid-cols-6 w-full gap-3 px-2 h-auto sm:px-4">
+      <div class="flex-1 mx-4 sm:mx-0 col-span-6 sm:col-span-3 md:col-span-2 h-96">
         <v-chart
+          v-if="(chartDataState.testResultSummary || []).length > 0"
           :option="testResultSummaryChartOption"
           :autoresize="{ throttle: 250 }"
+          class="w-full h-full"
         />
+        <div v-else class="h-full flex items-center justify-center text-xs text-slate-400">
+          No result breakdown available
+        </div>
       </div>
-      <div class="flex-1 mx-4 sm:mx-0 col-span-6 sm:col-span-3 md:col-span-2 h-112">
-        <!-- Here goes the pie chart for the time spent on each section -->
+      <div class="flex-1 mx-4 sm:mx-0 col-span-6 sm:col-span-3 md:col-span-2 h-96">
         <v-chart
+          v-if="(chartDataState.testQuestionsSummary || []).length > 0"
           :option="testQuestionsSummaryChartOption"
           :autoresize="{ throttle: 250 }"
+          class="w-full h-full"
         />
+        <div v-else class="h-full flex items-center justify-center text-xs text-slate-400">
+          No question status data
+        </div>
       </div>
-      <div class="flex-1 mx-4 sm:mx-0 col-span-6 sm:col-span-4 md:col-span-2 h-112">
-        <!-- Here goes the pie chart for the time spent on each section -->
+      <div class="flex-1 mx-4 sm:mx-0 col-span-6 sm:col-span-4 md:col-span-2 h-96">
         <v-chart
+          v-if="(chartDataState.timeSpentPerSection || []).length > 0"
           :option="timeSpentPerSectionChartOption"
           :autoresize="{ throttle: 250 }"
+          class="w-full h-full"
         />
+        <div v-else class="h-full flex items-center justify-center text-xs text-slate-400">
+          No section timing recorded
+        </div>
       </div>
     </div>
     <div
-      class="px-2 sm:pr-5 h-[90dvh] col-span-6 mb-20"
+      class="px-2 sm:pr-5 h-[70dvh] col-span-6 mt-6 mb-4"
     >
-      <!-- Here goes the line chart for the test journey -->
       <v-chart
+        v-if="(chartDataState.testJourney?.series || []).length > 0"
         :option="testJourneyChartOption"
         :autoresize="{ throttle: 250 }"
+        class="w-full h-full"
       />
+      <div v-else class="h-full flex items-center justify-center text-sm text-slate-400">
+        No question navigation events recorded for Test Journey timeline.
+      </div>
     </div>
   </div>
 </template>
@@ -74,12 +90,11 @@ type TestResultSeriesDataItem = {
   }
 }
 
-provide(THEME_KEY, 'dark')
-
 const {
   chartDataState,
   testResultQuestionsData,
   chartColors,
+  isLightMode = false,
 } = defineProps<{
   chartDataState: ChartDataState
   testResultQuestionsData: Record<number | string, TestResultQuestionData>
@@ -87,7 +102,11 @@ const {
     qStatus: Record<QuestionStatus, string>
     resultStatus: Record<QuestionResult['status'], string>
   }
+  isLightMode?: boolean
 }>()
+
+const axisTextColor = computed(() => (isLightMode ? '#1e293b' : '#f1f5f9'))
+const axisSubColor = computed(() => (isLightMode ? '#0284c7' : '#22d3ee'))
 
 // base template for charts
 const chartTemplates: ChartTemplates = {
@@ -356,7 +375,7 @@ const chartOptions = {
               sortedAnswer.forEach((ans) => {
                 let color = chartColors.resultStatus.incorrect
 
-                if ((correctAnswer as number[]).includes(ans)) {
+                if (Array.isArray(correctAnswer) && correctAnswer.includes(ans)) {
                   color = chartColors.resultStatus.partial
                 }
                 yourAnswerContentText += `
@@ -481,8 +500,20 @@ const chartOptions = {
 const testResultSummaryChartOption = computed(() => {
   return {
     ...chartOptions.testResultSummary,
+    title: {
+      ...chartOptions.testResultSummary.title,
+      textStyle: { color: axisTextColor.value, fontSize: 16 },
+    },
+    legend: {
+      ...chartOptions.testResultSummary.legend,
+      textStyle: { color: axisTextColor.value, fontSize: 12 },
+    },
     series: [{
       ...chartOptions.testResultSummary.series[0],
+      label: {
+        ...chartOptions.testResultSummary.series[0]!.label,
+        color: axisTextColor.value,
+      },
       data: chartDataState.testResultSummary,
     }],
   }
@@ -491,8 +522,20 @@ const testResultSummaryChartOption = computed(() => {
 const testQuestionsSummaryChartOption = computed(() => {
   return {
     ...chartOptions.testQuestionsSummary,
+    title: {
+      ...chartOptions.testQuestionsSummary.title,
+      textStyle: { color: axisTextColor.value, fontSize: 16 },
+    },
+    legend: {
+      ...chartOptions.testQuestionsSummary.legend,
+      textStyle: { color: axisTextColor.value, fontSize: 12 },
+    },
     series: [{
       ...chartOptions.testQuestionsSummary.series[0],
+      label: {
+        ...chartOptions.testQuestionsSummary.series[0]!.label,
+        color: axisTextColor.value,
+      },
       data: chartDataState.testQuestionsSummary,
     }],
   }
@@ -501,8 +544,20 @@ const testQuestionsSummaryChartOption = computed(() => {
 const timeSpentPerSectionChartOption = computed(() => {
   return {
     ...chartOptions.timeSpentPerSection,
+    title: {
+      ...chartOptions.timeSpentPerSection.title,
+      textStyle: { color: axisTextColor.value, fontSize: 16 },
+    },
+    legend: {
+      ...chartOptions.timeSpentPerSection.legend,
+      textStyle: { color: axisTextColor.value, fontSize: 12 },
+    },
     series: [{
       ...chartOptions.timeSpentPerSection.series[0],
+      label: {
+        ...chartOptions.timeSpentPerSection.series[0]!.label,
+        color: axisTextColor.value,
+      },
       data: chartDataState.timeSpentPerSection,
     }],
   }
@@ -527,13 +582,27 @@ const testJourneyChartOption = computed<ECOption>(() => {
 
   return {
     ...chartOptions.testJourney,
+    title: {
+      ...chartOptions.testJourney.title,
+      textStyle: { fontSize: 18, color: axisTextColor.value },
+    },
     legend: {
       ...chartOptions.testJourney.legend,
+      textStyle: { color: axisTextColor.value, fontSize: 12 },
       data: chartDataState.testJourney.legendData,
     },
     dataZoom: dataZoom,
+    xAxis: {
+      ...chartOptions.testJourney.xAxis,
+      nameTextStyle: { ...chartOptions.testJourney.xAxis.nameTextStyle, fontSize: 14, color: axisSubColor.value },
+      axisLabel: { ...chartOptions.testJourney.xAxis.axisLabel, fontSize: 12, color: axisTextColor.value },
+      axisTick: { show: true, lineStyle: { color: axisTextColor.value } },
+    },
     yAxis: {
       ...chartOptions.testJourney.yAxis,
+      nameTextStyle: { ...chartOptions.testJourney.yAxis.nameTextStyle, fontSize: 14, color: axisSubColor.value },
+      axisLabel: { ...chartOptions.testJourney.yAxis.axisLabel, fontSize: 12, color: axisTextColor.value },
+      axisTick: { lineStyle: { color: axisTextColor.value } },
       data: chartDataState.testJourney.yAxisData,
     },
     series: chartDataState.testJourney.series,

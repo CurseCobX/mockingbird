@@ -1,6 +1,6 @@
 import { requirePaidUser } from '../../utils/auth'
 import { getSupabaseAdmin } from '../../utils/supabase'
-import type { QuizrrAnalyticsPayload } from '../../utils/grading'
+import type { DeepAnalyticsPayload } from '../../utils/grading'
 
 function normalizePcmKey(subject: string): 'Physics' | 'Chemistry' | 'Mathematics' | null {
   const s = subject.trim().toLowerCase()
@@ -10,7 +10,7 @@ function normalizePcmKey(subject: string): 'Physics' | 'Chemistry' | 'Mathematic
   return null
 }
 
-function summarizePcm(analytics?: Partial<QuizrrAnalyticsPayload> | null) {
+function summarizePcm(analytics?: Partial<DeepAnalyticsPayload> | null) {
   const out = {
     Physics: { score: 0, maxMarks: 0, accuracy: 0 },
     Chemistry: { score: 0, maxMarks: 0, accuracy: 0 },
@@ -109,7 +109,7 @@ export default defineEventHandler(async (event) => {
       cur.accuracySum += Number(att.accuracy)
       if (att.created_at > cur.latestAt) cur.latestAt = att.created_at
 
-      const pcm = summarizePcm(att.analytics_json as Partial<QuizrrAnalyticsPayload>)
+      const pcm = summarizePcm(att.analytics_json as Partial<DeepAnalyticsPayload>)
       for (const k of ['Physics', 'Chemistry', 'Mathematics'] as const) {
         if (pcm[k].maxMarks > 0) {
           cur.pcmAcc[k].score += pcm[k].score
@@ -229,7 +229,7 @@ export default defineEventHandler(async (event) => {
     const maxMarks = Number(att.max_marks)
     const accuracy = Number(att.accuracy)
     const scorePct = maxMarks > 0 ? Math.round((score / maxMarks) * 1000) / 10 : 0
-    const pcmSummary = summarizePcm(att.analytics_json as Partial<QuizrrAnalyticsPayload>)
+    const pcmSummary = summarizePcm(att.analytics_json as Partial<DeepAnalyticsPayload>)
 
     if (att.user_email === user.email && !selfBest) {
       selfBest = {

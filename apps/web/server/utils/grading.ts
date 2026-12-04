@@ -297,13 +297,13 @@ function buildOverview(testResultData: TestResultData): TestResultOverview['over
   return overview
 }
 
-export interface QuizrrBucketSummary {
+export interface AnalyticsBucketSummary {
   count: number
   timeSpentSec: number
   queIds: number[]
 }
 
-export interface QuizrrPhaseMetric {
+export interface AnalyticsPhaseMetric {
   label: string
   startMin: number
   endMin: number
@@ -315,7 +315,7 @@ export interface QuizrrPhaseMetric {
   marksDelta: number
 }
 
-export interface QuizrrPainfulQuestion {
+export interface AnalyticsPainfulQuestion {
   queId: number
   secQueId: number
   section: string
@@ -328,7 +328,7 @@ export interface QuizrrPainfulQuestion {
   marksLost: number
 }
 
-export interface QuizrrQuestionJourneyItem {
+export interface AnalyticsQuestionJourneyItem {
   queId: number
   secQueId: number
   section: string
@@ -347,7 +347,7 @@ export interface QuizrrQuestionJourneyItem {
   }>
 }
 
-export interface QuizrrAnalyticsPayload {
+export interface DeepAnalyticsPayload {
   score: number
   maxMarks: number
   accuracy: number
@@ -374,10 +374,10 @@ export interface QuizrrAnalyticsPayload {
   }>
   attemptBuckets: {
     idealTimesBySubject: Record<string, number>
-    perfect: QuizrrBucketSummary
-    wasted: QuizrrBucketSummary
-    overtime: QuizrrBucketSummary
-    confused: QuizrrBucketSummary
+    perfect: AnalyticsBucketSummary
+    wasted: AnalyticsBucketSummary
+    overtime: AnalyticsBucketSummary
+    confused: AnalyticsBucketSummary
   }
   timeQuality: {
     correctTimeSec: number
@@ -386,7 +386,7 @@ export interface QuizrrAnalyticsPayload {
     totalTimeSec: number
     productiveRatioPercent: number
   }
-  phaseBreakdown: QuizrrPhaseMetric[]
+  phaseBreakdown: AnalyticsPhaseMetric[]
   fatigueAlert: {
     triggered: boolean
     earlyAccuracy: number
@@ -417,10 +417,10 @@ export interface QuizrrAnalyticsPayload {
       durationSec: number
       eventType: TestLog['type']
     }>
-    perQuestion: QuizrrQuestionJourneyItem[]
+    perQuestion: AnalyticsQuestionJourneyItem[]
     previouslyCorrectWrongQueIds: number[]
   }
-  painfulQuestions: QuizrrPainfulQuestion[]
+  painfulQuestions: AnalyticsPainfulQuestion[]
   answerFlips: {
     totalFlips: number
     rightToWrong: number
@@ -556,7 +556,7 @@ export function gradeAttemptServerSide(params: {
     ...(testNotes ? { testNotes } : {}),
   }
 
-  // ---- Quizrr+ Telemetry Analytics ----
+  // ---- Deep Telemetry & Exam Analytics ----
   let correctTimeSec = 0
   let incorrectTimeSec = 0
   let unattemptedTimeSec = 0
@@ -574,7 +574,7 @@ export function gradeAttemptServerSide(params: {
   }
 
   const incorrectQuestions: TestResultQuestionData[] = []
-  const subjectBreakdown: QuizrrAnalyticsPayload['subjectBreakdown'] = []
+  const subjectBreakdown: DeepAnalyticsPayload['subjectBreakdown'] = []
 
   for (const [subject, subjectData] of Object.entries(testResultData)) {
     const idealTime = getSubjectIdealTimeSec(subject)
@@ -704,7 +704,7 @@ export function gradeAttemptServerSide(params: {
   const baseDen = (computedOverview.correctQ?.all ?? 0) + partialCount + incorrectQuestions.length
   const baseAccNum = (computedOverview.correctQ?.all ?? 0) + partialCount * 0.5
 
-  const scorePotential: QuizrrAnalyticsPayload['scorePotential'] = ([25, 50, 75, 100] as const).map((pct) => {
+  const scorePotential: DeepAnalyticsPayload['scorePotential'] = ([25, 50, 75, 100] as const).map((pct) => {
     const fixedCount = Math.round((sortedIncorrect.length * pct) / 100)
     const fixedItems = sortedIncorrect.slice(0, fixedCount)
     const penaltySaved = fixedItems.reduce((acc, q) => acc + Math.abs(q.marks?.im ?? 1), 0)
@@ -731,7 +731,7 @@ export function gradeAttemptServerSide(params: {
   const getElapsedSec = (log: TestLog) => Math.max(0, initialRemainingSec - (log.testTime ?? initialRemainingSec))
 
   // 6 30-min phases (0-30m .. 150-180m)
-  const phaseBreakdown: QuizrrPhaseMetric[] = Array.from({ length: 6 }, (_, idx) => ({
+  const phaseBreakdown: AnalyticsPhaseMetric[] = Array.from({ length: 6 }, (_, idx) => ({
     label: `${idx * 30}-${(idx + 1) * 30}m`,
     startMin: idx * 30,
     endMin: (idx + 1) * 30,
@@ -745,9 +745,9 @@ export function gradeAttemptServerSide(params: {
 
   const visitsMap = new Map<number, number>()
   const firstVisitMap = new Map<number, number>()
-  const answerHistoryMap = new Map<number, QuizrrQuestionJourneyItem['answerHistory']>()
+  const answerHistoryMap = new Map<number, AnalyticsQuestionJourneyItem['answerHistory']>()
   const wasEverCorrectMap = new Map<number, { isCorrect: boolean, answer: QuestionAnswer | null }>()
-  const visitOrder: QuizrrAnalyticsPayload['questionJourney']['visitOrder'] = []
+  const visitOrder: DeepAnalyticsPayload['questionJourney']['visitOrder'] = []
 
   const answerFlips = {
     totalFlips: 0,
@@ -758,7 +758,7 @@ export function gradeAttemptServerSide(params: {
   }
 
   // Track subject strategy segments
-  const strategySegments: QuizrrAnalyticsPayload['subjectOrderStrategy']['segments'] = []
+  const strategySegments: DeepAnalyticsPayload['subjectOrderStrategy']['segments'] = []
   const attemptOrder: string[] = []
   let activeSubjectSegment: (typeof strategySegments)[number] | null = null
   let activeSegVisitedQueIds = new Set<number>()
@@ -956,9 +956,9 @@ export function gradeAttemptServerSide(params: {
   }
 
   // Per-question journey + painful questions
-  const perQuestion: QuizrrQuestionJourneyItem[] = []
+  const perQuestion: AnalyticsQuestionJourneyItem[] = []
   const previouslyCorrectWrongQueIds: number[] = []
-  const painfulQuestions: QuizrrPainfulQuestion[] = []
+  const painfulQuestions: AnalyticsPainfulQuestion[] = []
 
   let visitedOnce = 0
   let revisited = 0
@@ -1000,7 +1000,7 @@ export function gradeAttemptServerSide(params: {
 
     const idealTime = idealTimesBySubject[q.subject] ?? 120
     const qTime = Math.max(0, Math.round(q.timeSpent || 0))
-    const reasonTags: QuizrrPainfulQuestion['reasonTags'] = []
+    const reasonTags: AnalyticsPainfulQuestion['reasonTags'] = []
 
     if (q.result.status === 'incorrect' && qTime > idealTime) {
       reasonTags.push('overtime_wrong')
@@ -1040,7 +1040,7 @@ export function gradeAttemptServerSide(params: {
     ? Math.round((correctTimeSec / totalTimeSec) * 10000) / 100
     : 0
 
-  const analyticsJson: QuizrrAnalyticsPayload = {
+  const analyticsJson: DeepAnalyticsPayload = {
     score,
     maxMarks,
     accuracy,
