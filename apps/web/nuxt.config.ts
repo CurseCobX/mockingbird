@@ -32,7 +32,7 @@ export default defineNuxtConfig({
     charts: ['BarChart'],
   },
   site: {
-    url: process.env.NUXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://mocking-bird.vercel.app'),
+    url: process.env.NUXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://mocking-bird-ivory.vercel.app'),
   },
   sourcemap: {
     server: false,

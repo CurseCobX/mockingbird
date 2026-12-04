@@ -19,4 +19,4 @@ Mockingbird is a private, Vercel-hosted JEE CBT platform built on top of [`TheMo
 
 ## Deployment
 
-See [`SETUP_CHECKLIST.md`](SETUP_CHECKLIST.md) and [`vercel.json`](vercel.json) for Supabase schema setup (`supabase/schema.sql`), Google OAuth redirect URIs, Git-linked Vercel deployment (`https://mocking-bird.vercel.app`), and Google Apps Script configuration for `harshit0616t@gmail.com`.
+See [`SETUP_CHECKLIST.md`](SETUP_CHECKLIST.md) and [`vercel.json`](vercel.json) for Supabase schema setup (`supabase/schema.sql`), Google OAuth redirect URIs, Git-linked Vercel deployment (`https://mocking-bird-ivory.vercel.app`), and Google Apps Script configuration for `harshit0616t@gmail.com`.
