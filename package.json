@@ -15,7 +15,7 @@
     "prepare": "pnpm --filter ./apps/shared prepare && pnpm --filter ./apps/web prepare",
     "dev": "pnpm --filter ./apps/web dev",
     "dev:web": "pnpm --filter ./apps/web dev",
-    "build": "pnpm --filter ./apps/web build",
+    "build": "pnpm --filter ./apps/web build && node scripts/copy-vercel-output.mjs",
     "generate:web": "pnpm --filter ./apps/web generate",
     "prepare:web": "pnpm --filter ./apps/web prepare"
   },

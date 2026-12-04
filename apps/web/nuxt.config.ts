@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import tailwindVitePlugin from '@tailwindcss/vite'
 import packageJson from './package.json'
 
@@ -42,9 +41,6 @@ export default defineNuxtConfig({
   nitro: {
     preset: 'vercel',
     sourceMap: false,
-    output: {
-      dir: fileURLToPath(new URL('../../.vercel/output', import.meta.url)),
-    },
   },
   routeRules: {
     '/pdf-cropper': { redirect: { to: '/dashboard', statusCode: 302 } },
