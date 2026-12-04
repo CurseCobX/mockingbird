@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.7.0](https://github.com/CurseCobX/mockingbird/compare/v2.6.0...v2.7.0) (2026-12-04)
+
+
+### Features
+
+* add apple liquid glass dashboard, full quizrr+ analytics, notebook, and leaderboard ([0eff10f](https://github.com/CurseCobX/mockingbird/commit/0eff10f31bda4d9886aee81ec13f4197a7f02dca))
+* bootstrap mockingbird on pdf2cbt with auth, fampay paywall, and admin uploader ([688b9bb](https://github.com/CurseCobX/mockingbird/commit/688b9bb4f5214188ee5bf2945cb906e5253f86e0))
+* finalize fampay qr, 250 inr paygate, google script webhook, vercel config, and credits ([5d7f7fe](https://github.com/CurseCobX/mockingbird/commit/5d7f7fec7a0137ca513ed998de8b3edfa3c7b75e))
+* hidden 10s-hold admin console, signed direct uploads, user settings, and full quizrr analytics ([0cfd256](https://github.com/CurseCobX/mockingbird/commit/0cfd256d2bba272ccddb6cbe733c464d609c5c66))
+* mockingbird branding/favicons, 5m webhook trigger, oauth error banner, credits cleanup ([b63deee](https://github.com/CurseCobX/mockingbird/commit/b63deee8bcb1284c87d417edb56d20a06c7625e9))
+* promo showcase, instant Q-image preloader, Google Lens search, and chart fixes ([089088d](https://github.com/CurseCobX/mockingbird/commit/089088d423c83ac57bf1f7147bc1d6dcd5ab59af))
+* wire server-backed cbt runner, quizrr telemetry grader, and 3 test themes ([5050841](https://github.com/CurseCobX/mockingbird/commit/5050841a17e981c69d9ccf09d81c17a54c494272))
+
+
+### Bug Fixes
+
+* resolve /analysis TDZ ReferenceError and update FamPay QR, ₹99 pricing, and UPI guidance ([27f6f1e](https://github.com/CurseCobX/mockingbird/commit/27f6f1e0ab714a09ead2926676611676088c989d))
+* **vercel:** copy Nitro Build Output v3 to root .vercel/output on build ([d8916ac](https://github.com/CurseCobX/mockingbird/commit/d8916ac5996a6701166e062912b512f617484213))
+* **vercel:** output Nitro Build Output API v3 to root .vercel/output ([c1bf173](https://github.com/CurseCobX/mockingbird/commit/c1bf1738481235e0360a71c508b0156d55175171))
+
 ## [2.6.0](https://github.com/TheMoonVyy/pdf2cbt/compare/v2.5.0...v2.6.0) (2026-07-13)
 
 
