@@ -7,13 +7,21 @@
           <div>
             <div class="inline-flex items-center gap-2 lg-pill px-3 py-1 text-xs font-semibold lg-text-secondary">
               <Icon name="mdi:sparkles" size="0.95rem" class="text-cyan-400" />
-              <span>Mockingbird Command Center</span>
+              <span>Mockingbird Workspace</span>
             </div>
             <h1 class="mt-2 text-2xl sm:text-3xl font-bold tracking-tight lg-text-primary">
               Welcome back, {{ session?.user?.name || session?.user?.email }}
             </h1>
             <p class="mt-0.5 text-sm lg-text-muted">
-              Synced across devices via {{ session?.user?.email }}
+              Synced across devices via
+              <span
+                class="font-medium select-none"
+                @pointerdown="startHold"
+                @pointerup="cancelHold"
+                @pointerleave="cancelHold"
+                @pointercancel="cancelHold"
+                @contextmenu.prevent
+              >{{ session?.user?.email }}</span>
             </p>
           </div>
 
@@ -40,6 +48,16 @@
                 <option value="gay_ui" class="bg-slate-900 text-white">Gay UI 🏳️‍🌈</option>
               </select>
             </div>
+
+            <NuxtLink to="/settings">
+              <button
+                type="button"
+                class="lg-pill px-3.5 py-2 text-xs font-semibold lg-text-secondary hover:bg-white/15 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Icon name="material-symbols:settings-rounded" size="1rem" />
+                <span>Settings</span>
+              </button>
+            </NuxtLink>
           </div>
         </div>
 
@@ -396,6 +414,7 @@ interface DashboardSummaryResponse {
 
 const { session, refreshSession } = useMockingbirdSession()
 const { glassMode } = useLiquidGlassTheme()
+const { startHold, cancelHold } = useHiddenAdminGate()
 
 const loading = ref(true)
 const summary = ref<DashboardSummaryResponse | null>(null)

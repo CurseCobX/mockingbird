@@ -65,12 +65,19 @@
           >
             <!-- Left: Logged-in Gmail + FamPay QR -->
             <div class="liquid-subcard rounded-2xl p-5 flex flex-col items-center text-center">
-              <div class="w-full flex items-center gap-3 rounded-xl bg-white/8 border border-white/15 px-3.5 py-2.5 mb-5 text-left">
+              <div
+                class="w-full flex items-center gap-3 rounded-xl bg-white/8 border border-white/15 px-3.5 py-2.5 mb-5 text-left select-none"
+                @pointerdown="startHold"
+                @pointerup="cancelHold"
+                @pointerleave="cancelHold"
+                @pointercancel="cancelHold"
+                @contextmenu.prevent
+              >
                 <img
                   v-if="session.user?.avatarUrl"
                   :src="session.user.avatarUrl"
                   alt="Google Avatar"
-                  class="size-9 rounded-full object-cover border border-white/25"
+                  class="size-9 rounded-full object-cover border border-white/25 pointer-events-none"
                 >
                 <div
                   v-else
@@ -220,6 +227,7 @@
 const runtimeConfig = useRuntimeConfig()
 const route = useRoute()
 const { session, refreshSession } = useMockingbirdSession()
+const { startHold, cancelHold } = useHiddenAdminGate()
 
 const oauthErrorMessage = computed(() => {
   const err = typeof route.query.error === 'string' ? route.query.error : ''

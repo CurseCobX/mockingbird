@@ -13,6 +13,7 @@ export interface MockingbirdSessionState {
   authenticated: boolean
   isPaid: boolean
   isAdmin: boolean
+  adminUnlocked?: boolean
   hasAccess: boolean
   minPrice: number
   user: MockingbirdUser | null

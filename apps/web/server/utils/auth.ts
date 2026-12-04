@@ -19,6 +19,7 @@ export interface AuthContext {
   user: DbUserRow | null
   isPaid: boolean
   isAdmin: boolean
+  adminUnlocked: boolean
   hasAccess: boolean
 }
 
@@ -53,13 +54,15 @@ export async function getAuthContext(event: H3Event): Promise<AuthContext> {
       user: null,
       isPaid: false,
       isAdmin: false,
+      adminUnlocked: false,
       hasAccess: false,
     }
     event.context._mockingbirdAuth = empty
     return empty
   }
 
-  const admin = isAdminEmail(sessionEmail)
+  const adminByEmail = isAdminEmail(sessionEmail)
+  const adminUnlocked = Boolean((session?.user as { adminUnlocked?: boolean } | undefined)?.adminUnlocked)
   const supabase = getSupabaseAdmin()
 
   const { data: dbUser, error } = await supabase
@@ -92,8 +95,9 @@ export async function getAuthContext(event: H3Event): Promise<AuthContext> {
     authenticated: true,
     user: resolvedUser,
     isPaid,
-    isAdmin: admin,
-    hasAccess: isPaid || admin,
+    isAdmin: adminUnlocked,
+    adminUnlocked,
+    hasAccess: isPaid || adminByEmail || adminUnlocked,
   }
   event.context._mockingbirdAuth = ctx
   return ctx
@@ -123,10 +127,10 @@ export async function requirePaidUser(event: H3Event): Promise<AuthContext & { u
 
 export async function requireAdminUser(event: H3Event): Promise<AuthContext & { user: DbUserRow }> {
   const ctx = await requireAuthenticatedUser(event)
-  if (!ctx.isAdmin) {
+  if (!ctx.adminUnlocked) {
     throw createError({
       statusCode: 403,
-      statusMessage: 'Admin access required.',
+      statusMessage: 'Admin console is locked. Enter the admin passcode to continue.',
     })
   }
   return ctx

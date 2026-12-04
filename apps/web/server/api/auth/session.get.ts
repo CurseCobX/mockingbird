@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
     authenticated: ctx.authenticated,
     isPaid: ctx.isPaid,
     isAdmin: ctx.isAdmin,
+    adminUnlocked: ctx.adminUnlocked,
     hasAccess: ctx.hasAccess,
     minPrice: Math.max(250, Number(config.minPrice || 250)),
     user: ctx.user

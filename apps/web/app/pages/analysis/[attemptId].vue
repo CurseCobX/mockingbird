@@ -147,23 +147,128 @@
               :key="sub.subject"
               class="lg-subcard p-4 space-y-2"
             >
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <span class="font-bold text-base lg-text-primary">{{ sub.subject }}</span>
                 <span class="text-sm font-extrabold text-emerald-400">{{ sub.score }} / {{ sub.maxMarks }}</span>
               </div>
-              <div class="flex justify-between text-xs lg-text-secondary">
+              <div class="flex flex-wrap justify-between gap-2 text-xs lg-text-secondary">
                 <span>Accuracy: <strong class="text-cyan-400">{{ sub.accuracy }}%</strong></span>
                 <span>Attempted: {{ sub.attemptRate }}%</span>
                 <span>{{ formatDuration(sub.timeSpentSec) }}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-white/10">
+                <span class="text-emerald-300">+{{ marksAnatomy.bySubject[sub.subject]?.positive ?? 0 }} earned</span>
+                <span class="text-rose-300">-{{ marksAnatomy.bySubject[sub.subject]?.negative ?? 0 }} penalty</span>
+                <span v-if="getSubjectBenchmark(sub.subject)" class="text-violet-300 font-semibold">
+                  Rank #{{ getSubjectBenchmark(sub.subject)!.rank }} · {{ getSubjectBenchmark(sub.subject)!.percentile }}%ile
+                </span>
               </div>
               <div class="text-xs lg-text-muted">
                 ✓ {{ sub.correct }} Correct · ✗ {{ sub.incorrect }} Wrong · ○ {{ sub.unattempted }} Unattempted
               </div>
             </div>
           </div>
+
+          <!-- NTA Predicted Percentile & Marks Anatomy Strip -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            <div class="lg-subcard p-4 border border-cyan-400/25">
+              <div class="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
+                Estimated JEE Main %ile (300-Mark Curve)
+              </div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span class="text-2xl font-extrabold text-cyan-300">{{ ntaPrediction.percentile }}%ile</span>
+                <span class="text-xs lg-text-muted">≈ AIR {{ ntaPrediction.estimatedAir.toLocaleString() }}</span>
+              </div>
+              <div class="mt-1 text-[11px] lg-text-muted">
+                Normalized {{ ntaPrediction.normalized300 }} / 300 benchmark
+              </div>
+            </div>
+
+            <div class="lg-subcard p-4">
+              <div class="text-[11px] uppercase tracking-wider lg-text-muted font-semibold">
+                Marks Anatomy (Gross vs Negative)
+              </div>
+              <div class="mt-1 flex items-baseline gap-3">
+                <span class="text-lg font-extrabold text-emerald-400">+{{ marksAnatomy.overallPositive }}</span>
+                <span class="text-lg font-extrabold text-rose-400">-{{ marksAnatomy.overallNegative }}</span>
+                <span class="text-sm font-bold lg-text-primary">= {{ analytics.score }} Net</span>
+              </div>
+              <div class="mt-1 text-[11px] lg-text-muted">
+                Accuracy penalty ratio: {{ marksAnatomy.lossPct }}% of gross marks lost
+              </div>
+            </div>
+
+            <div class="lg-subcard p-4">
+              <div class="text-[11px] uppercase tracking-wider lg-text-muted font-semibold">
+                Wasted Time on Errors &amp; Skips
+              </div>
+              <div class="mt-1 text-2xl font-extrabold text-amber-400">
+                {{ formatDuration(analytics.wastedTimeSec) }}
+              </div>
+              <div class="mt-1 text-[11px] lg-text-muted">
+                {{ formatDuration(analytics.incorrectTimeSec) }} wrong · {{ formatDuration(analytics.unattemptedTimeSec) }} left unattempted
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Reused pdf2cbt ScoreCards & ECharts Panels -->
+        <!-- Peer Score Distribution + Attempt History Comparison -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <section class="lg:col-span-7 lg-card p-5 space-y-3">
+            <div>
+              <h2 class="text-base font-bold lg-text-primary">Cohort Peer Score Distribution</h2>
+              <p class="text-xs lg-text-muted">Where your score stands across all {{ attempt.peerBenchmarks.totalAttempts }} cohort attempt(s)</p>
+            </div>
+            <div class="lg-data-surface p-3 h-64">
+              <v-chart
+                :option="peerDistributionChartOption"
+                :autoresize="{ throttle: 250 }"
+                class="w-full h-full"
+              />
+            </div>
+          </section>
+
+          <section class="lg:col-span-5 lg-card p-5 space-y-3">
+            <div>
+              <h2 class="text-base font-bold lg-text-primary">Your Attempt Progression (This Test)</h2>
+              <p class="text-xs lg-text-muted">Compare score, accuracy &amp; time across attempts</p>
+            </div>
+            <div class="lg-data-surface p-3 max-h-64 overflow-y-auto">
+              <div v-if="(attempt.attemptHistory || []).length <= 1" class="text-xs lg-text-muted py-6 text-center">
+                First recorded attempt on this test. Reattempt later to track round-over-round growth.
+              </div>
+              <table v-else class="w-full text-xs text-left">
+                <thead class="border-b border-white/10 uppercase lg-text-muted">
+                  <tr>
+                    <th class="py-2 pr-2">#</th>
+                    <th class="py-2 pr-2">Score</th>
+                    <th class="py-2 pr-2">Acc</th>
+                    <th class="py-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-white/10">
+                  <tr
+                    v-for="(h, idx) in attempt.attemptHistory"
+                    :key="h.id"
+                    :class="h.id === attempt.id ? 'bg-emerald-500/10' : ''"
+                  >
+                    <td class="py-2 pr-2 font-bold lg-text-primary">#{{ idx + 1 }}</td>
+                    <td class="py-2 pr-2 font-bold text-emerald-400">{{ h.score }}/{{ h.maxMarks }}</td>
+                    <td class="py-2 pr-2 text-cyan-400">{{ h.accuracy }}%</td>
+                    <td class="py-2 text-right">
+                      <span v-if="h.id === attempt.id" class="text-[11px] font-bold text-emerald-300">Current</span>
+                      <NuxtLink v-else :to="`/analysis/${h.id}`" class="text-[11px] font-bold text-cyan-400 hover:underline">
+                        Open →
+                      </NuxtLink>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Detailed ScoreCards & Test Journey ECharts Panels -->
         <div class="lg-card p-5 space-y-5">
           <h2 class="text-base font-bold lg-text-primary">Detailed Score Cards &amp; Test Journey Charts</h2>
           <div class="flex flex-row justify-center flex-wrap gap-4">
@@ -262,6 +367,27 @@
                   Skip (Avoid -im)
                 </button>
               </div>
+              <button
+                type="button"
+                class="lg-pill px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/15 cursor-pointer"
+                @click="selectWhatIfPreset('painful')"
+              >
+                Painful Only
+              </button>
+              <button
+                type="button"
+                class="lg-pill px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                @click="selectWhatIfPreset('flipped')"
+              >
+                Flipped R→W
+              </button>
+              <button
+                type="button"
+                class="lg-pill px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/15 cursor-pointer"
+                @click="selectWhatIfPreset('all')"
+              >
+                Select All
+              </button>
               <button
                 type="button"
                 class="lg-pill px-3 py-1.5 text-xs font-semibold lg-text-secondary hover:bg-white/10 cursor-pointer"
@@ -401,6 +527,104 @@
             </div>
           </section>
         </div>
+
+        <!-- Subject-Wise Attempt Quality Stacked Bar + Difficulty Matrix -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <section class="lg:col-span-6 lg-card p-5 space-y-3">
+            <div>
+              <h2 class="text-base font-bold lg-text-primary">Subject-Wise Attempt Quality</h2>
+              <p class="text-xs lg-text-muted">Distribution of Perfect, Overtime, Wasted &amp; Confused questions per subject</p>
+            </div>
+            <div class="lg-data-surface p-3 h-72">
+              <v-chart
+                :option="subjectBucketChartOption"
+                :autoresize="{ throttle: 250 }"
+                class="w-full h-full"
+              />
+            </div>
+          </section>
+
+          <section class="lg:col-span-6 lg-card p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-bold lg-text-primary">Difficulty Level Analysis</h2>
+              <p class="text-xs lg-text-muted">Classified via Cohort Correct % (or speed fallback when solo)</p>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div
+                v-for="d in difficultyBreakdown.levels"
+                :key="d.level"
+                class="lg-subcard p-3.5 space-y-1"
+              >
+                <div class="text-xs font-bold" :class="d.colorClass">{{ d.level }} ({{ d.total }} Qs)</div>
+                <div class="text-lg font-extrabold lg-text-primary">{{ d.accuracy }}% acc</div>
+                <div class="text-[11px] lg-text-muted">
+                  ✓{{ d.correct }} · ✗{{ d.incorrect }} · ○{{ d.unattempted }}
+                </div>
+              </div>
+            </div>
+
+            <div class="lg-subcard p-4 space-y-2">
+              <div class="text-xs font-bold text-amber-300">
+                Missed Easy Questions ("Low-Hanging Fruit": {{ difficultyBreakdown.missedEasy.length }})
+              </div>
+              <div v-if="difficultyBreakdown.missedEasy.length === 0" class="text-xs lg-text-muted">
+                Zero easy questions missed!
+              </div>
+              <div v-else class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                <button
+                  v-for="q in difficultyBreakdown.missedEasy"
+                  :key="q.queId"
+                  type="button"
+                  class="lg-pill px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-white/15 cursor-pointer"
+                  @click="openInspector(q.queId)"
+                >
+                  Q{{ q.queId }} ({{ q.subject.slice(0, 4) }} · {{ q.result.status }})
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Section-Wise Performance Table (Sec-A MCQ vs Sec-B NAT) -->
+        <section class="lg-card p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-bold lg-text-primary">Section-Wise Breakdown (MCQ / NAT / Type)</h2>
+            <p class="text-xs lg-text-muted">Compare Section A vs Section B accuracy, time, and net marks</p>
+          </div>
+          <div class="lg-data-surface overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="border-b border-white/10 text-xs uppercase lg-text-muted">
+                <tr>
+                  <th class="px-4 py-3">Subject / Section</th>
+                  <th class="px-4 py-3">Qs (Attempted)</th>
+                  <th class="px-4 py-3">✓ / ✗ / ○</th>
+                  <th class="px-4 py-3">Accuracy</th>
+                  <th class="px-4 py-3">Marks</th>
+                  <th class="px-4 py-3">Time (Avg/Q)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/10">
+                <tr v-for="sec in sectionPerformanceRows" :key="`${sec.subject}-${sec.section}`">
+                  <td class="px-4 py-2.5">
+                    <div class="font-bold text-xs lg-text-primary">{{ sec.section }}</div>
+                    <div class="text-[11px] lg-text-muted">{{ sec.subject }}</div>
+                  </td>
+                  <td class="px-4 py-2.5 text-xs lg-text-secondary">{{ sec.total }} ({{ sec.attempted }})</td>
+                  <td class="px-4 py-2.5 text-xs">
+                    <span class="text-emerald-400">{{ sec.correct }}</span> /
+                    <span class="text-rose-400">{{ sec.incorrect }}</span> /
+                    <span class="lg-text-muted">{{ sec.unattempted }}</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-xs font-bold text-cyan-400">{{ sec.accuracy }}%</td>
+                  <td class="px-4 py-2.5 text-xs font-extrabold text-emerald-400">{{ sec.score }} / {{ sec.maxMarks }}</td>
+                  <td class="px-4 py-2.5 text-xs lg-text-secondary">
+                    {{ formatDuration(sec.timeSpentSec) }} ({{ formatDuration(sec.avgTimeSec) }}/Q)
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <!-- TAB 4: Time & Stamina Analysis -->
@@ -444,6 +668,70 @@
                 :autoresize="{ throttle: 250 }"
                 class="w-full h-full"
               />
+            </div>
+          </section>
+        </div>
+
+        <!-- Cumulative Pacing Trajectory & Subject Time vs Peer Avg -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <section class="lg:col-span-7 lg-card p-5 space-y-3">
+            <div>
+              <h2 class="text-base font-bold lg-text-primary">Cumulative Score &amp; Attempt Trajectory</h2>
+              <p class="text-xs lg-text-muted">Score build-up across exam duration alongside questions solved</p>
+            </div>
+            <div class="lg-data-surface p-3 h-72">
+              <v-chart
+                :option="pacingTrajectoryChartOption"
+                :autoresize="{ throttle: 250 }"
+                class="w-full h-full"
+              />
+            </div>
+          </section>
+
+          <section class="lg:col-span-5 lg-card p-5 space-y-3">
+            <div>
+              <h2 class="text-base font-bold lg-text-primary">Your Time vs Peer Avg Time (per Subject)</h2>
+              <p class="text-xs lg-text-muted">Minutes invested vs cohort average</p>
+            </div>
+            <div class="lg-data-surface p-3 h-72">
+              <v-chart
+                :option="peerSubjectTimeChartOption"
+                :autoresize="{ throttle: 250 }"
+                class="w-full h-full"
+              />
+            </div>
+          </section>
+        </div>
+
+        <!-- Fastest & Slowest Questions -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section class="lg-card p-5 space-y-3">
+            <h2 class="text-base font-bold text-rose-400">Top 5 Slowest Questions</h2>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="q in slowest5Questions"
+                :key="q.queId"
+                type="button"
+                class="lg-pill px-3 py-1.5 text-xs font-semibold hover:bg-white/15 cursor-pointer"
+                @click="openInspector(q.queId)"
+              >
+                Q{{ q.queId }} · {{ formatDuration(q.timeSpent) }} ({{ q.result.status }})
+              </button>
+            </div>
+          </section>
+
+          <section class="lg-card p-5 space-y-3">
+            <h2 class="text-base font-bold text-emerald-400">Top 5 Fastest Solved Questions</h2>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="q in fastest5SolvedQuestions"
+                :key="q.queId"
+                type="button"
+                class="lg-pill px-3 py-1.5 text-xs font-semibold hover:bg-white/15 cursor-pointer"
+                @click="openInspector(q.queId)"
+              >
+                Q{{ q.queId }} · {{ formatDuration(q.timeSpent) }} (+{{ q.result.marks }})
+              </button>
             </div>
           </section>
         </div>
@@ -526,6 +814,38 @@
               >
                 Inspect
               </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Answer Transition Matrix & Revisit Impact -->
+        <section class="lg-card p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold lg-text-primary">Answer Transitions &amp; Revisit Impact</h2>
+            <p class="text-xs lg-text-muted">First-pass attempts vs multi-visit questions and answer switches</p>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="lg-subcard p-3.5">
+              <div class="text-[11px] uppercase lg-text-muted font-semibold">Right → Wrong</div>
+              <div class="mt-1 text-2xl font-extrabold text-rose-400">{{ analytics.answerFlips?.rightToWrong ?? 0 }}</div>
+            </div>
+            <div class="lg-subcard p-3.5">
+              <div class="text-[11px] uppercase lg-text-muted font-semibold">Wrong → Right (Saved)</div>
+              <div class="mt-1 text-2xl font-extrabold text-emerald-400">{{ analytics.answerFlips?.wrongToRight ?? 0 }}</div>
+            </div>
+            <div class="lg-subcard p-3.5">
+              <div class="text-[11px] uppercase lg-text-muted font-semibold">Cleared Answers</div>
+              <div class="mt-1 text-2xl font-extrabold text-amber-400">{{ analytics.answerFlips?.clearedAnswer ?? 0 }}</div>
+            </div>
+            <div class="lg-subcard p-3.5">
+              <div class="text-[11px] uppercase lg-text-muted font-semibold">1st-Visit Acc</div>
+              <div class="mt-1 text-2xl font-extrabold text-cyan-400">{{ revisitImpact.firstPassAcc }}%</div>
+              <div class="text-[11px] lg-text-muted">{{ revisitImpact.firstPassCount }} Qs ({{ revisitImpact.firstPassMarks }} pts)</div>
+            </div>
+            <div class="lg-subcard p-3.5">
+              <div class="text-[11px] uppercase lg-text-muted font-semibold">Revisit (2+×) Acc</div>
+              <div class="mt-1 text-2xl font-extrabold text-violet-400">{{ revisitImpact.revisitAcc }}%</div>
+              <div class="text-[11px] lg-text-muted">{{ revisitImpact.revisitCount }} Qs ({{ revisitImpact.revisitMarks }} pts)</div>
             </div>
           </div>
         </section>
@@ -676,6 +996,12 @@
                   </td>
                   <td class="px-3.5 py-2.5 text-right">
                     <div class="flex justify-end gap-1 flex-wrap">
+                      <span
+                        class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                        :class="difficultyBadgeClass(getQuestionDifficulty(q))"
+                      >
+                        {{ getQuestionDifficulty(q) }}
+                      </span>
                       <span
                         v-if="isPainfulQuestion(q.queId)"
                         class="rounded-full bg-rose-500/20 text-rose-300 px-2 py-0.5 text-[10px] font-bold"
@@ -850,14 +1176,30 @@ interface AttemptDetailResponse {
     topPeerScore: number
     peerScores: number[]
     questionStats: Record<number, { correctPct: number, avgTimeSec: number, sampleSize: number }>
+    subjectBenchmarks?: Record<string, {
+      rank: number
+      total: number
+      percentile: number
+      avgScore: number
+      topScore: number
+      avgTimeSec: number
+    }>
   }
+  attemptHistory?: Array<{
+    id: string
+    score: number
+    maxMarks: number
+    accuracy: number
+    totalTimeSec: number
+    createdAt: string
+  }>
   existingBookmarks: Record<number, { id: string, mistakeTag: string, note: string }>
 }
 
 const TABS = [
-  { id: 'overview', label: 'Overview & Peer Benchmarks', icon: 'material-symbols:bar-chart-4-bars-rounded' },
+  { id: 'overview', label: 'Overview & Rank Predictor', icon: 'material-symbols:bar-chart-4-bars-rounded' },
   { id: 'potential', label: 'Score Potential & What-If', icon: 'mdi:trending-up' },
-  { id: 'attempts', label: 'Attempt Analysis', icon: 'mdi:quadrant-chart' },
+  { id: 'attempts', label: 'Attempt & Difficulty Matrix', icon: 'mdi:quadrant-chart' },
   { id: 'time', label: 'Time & Stamina', icon: 'mdi:timer-outline' },
   { id: 'journey', label: 'Question Journey', icon: 'mdi:map-marker-path' },
   { id: 'questions', label: 'Qs-by-Qs & Painful Qs', icon: 'mdi:table-large' },
@@ -869,6 +1211,7 @@ const QUESTION_FILTERS = [
   { id: 'wrong', label: 'Wrong' },
   { id: 'unattempted', label: 'Unattempted' },
   { id: 'painful', label: 'Painful Qs' },
+  { id: 'missed_easy', label: 'Missed Easy' },
   { id: 'marked', label: 'Marked' },
 ] as const
 
@@ -884,6 +1227,7 @@ const route = useRoute()
 const attemptId = computed(() => String(route.params.attemptId))
 const { session } = useMockingbirdSession()
 const { glassMode } = useLiquidGlassTheme()
+const { idealTimes, loadIdealTimes } = useIdealTimePreferences()
 
 const loading = ref(true)
 const loadError = ref('')
@@ -1043,6 +1387,251 @@ function toggleWhatIfQuestion(queId: number) {
   else toggledWhatIfQueIds.add(queId)
 }
 
+function selectWhatIfPreset(preset: 'all' | 'painful' | 'flipped') {
+  toggledWhatIfQueIds.clear()
+  const flippedSet = new Set(analytics.value?.questionJourney?.previouslyCorrectWrongQueIds || [])
+  for (const q of incorrectQuestionsList.value) {
+    if (preset === 'all') toggledWhatIfQueIds.add(q.queId)
+    else if (preset === 'painful' && isPainfulQuestion(q.queId)) toggledWhatIfQueIds.add(q.queId)
+    else if (preset === 'flipped' && flippedSet.has(q.queId)) toggledWhatIfQueIds.add(q.queId)
+  }
+}
+
+function getSubjectBenchmark(subject: string) {
+  return attempt.value?.peerBenchmarks?.subjectBenchmarks?.[subject] || null
+}
+
+function getQuestionDifficulty(q: TestResultQuestionData): 'Easy' | 'Med' | 'Hard' {
+  const peer = getPeerStat(q.queId)
+  if (peer.sampleSize >= 2) {
+    if (peer.correctPct >= 65) return 'Easy'
+    if (peer.correctPct >= 30) return 'Med'
+    return 'Hard'
+  }
+  const ideal = getSliderIdealTime(q.subject)
+  if ((q.result.status === 'correct' || q.result.status === 'bonus') && (q.timeSpent || 0) <= ideal) return 'Easy'
+  if (q.result.status === 'incorrect' && (q.timeSpent || 0) > ideal) return 'Hard'
+  return 'Med'
+}
+
+function difficultyBadgeClass(diff: 'Easy' | 'Med' | 'Hard') {
+  if (diff === 'Easy') return 'bg-emerald-500/20 text-emerald-300'
+  if (diff === 'Hard') return 'bg-rose-500/20 text-rose-300'
+  return 'bg-amber-500/20 text-amber-300'
+}
+
+// Empirical JEE Main 300-Mark Curve Predictor
+const ntaPrediction = computed(() => {
+  if (!attempt.value) return { normalized300: 0, percentile: 0, estimatedAir: 1400000 }
+  const maxM = Math.max(1, analytics.value.maxMarks || 300)
+  const norm = Math.max(0, Math.min(300, Math.round((analytics.value.score / maxM) * 300 * 10) / 10))
+  const curve: Array<[number, number]> = [
+    [0, 10.0], [20, 42.0], [40, 66.0], [60, 80.5], [80, 88.5],
+    [100, 93.1], [120, 95.6], [140, 97.3], [160, 98.4], [180, 99.1],
+    [200, 99.5], [220, 99.75], [250, 99.92], [280, 99.99], [300, 100.0],
+  ]
+  let pct = 100.0
+  for (let i = 0; i < curve.length - 1; i++) {
+    const [m1, p1] = curve[i]!
+    const [m2, p2] = curve[i + 1]!
+    if (norm >= m1 && norm <= m2) {
+      pct = p1 + ((norm - m1) / (m2 - m1)) * (p2 - p1)
+      break
+    }
+  }
+  const roundedPct = Math.round(pct * 100) / 100
+  const estimatedAir = Math.max(1, Math.round(((100 - roundedPct) / 100) * 1400000))
+  return { normalized300: norm, percentile: roundedPct, estimatedAir }
+})
+
+const marksAnatomy = computed(() => {
+  const bySubject: Record<string, { positive: number, negative: number }> = {}
+  let overallPositive = 0
+  let overallNegative = 0
+
+  for (const q of allQuestionsList.value) {
+    if (q.result.status === 'notConsidered') continue
+    bySubject[q.subject] ??= { positive: 0, negative: 0 }
+    if (q.result.marks > 0) {
+      overallPositive += q.result.marks
+      bySubject[q.subject]!.positive += q.result.marks
+    }
+    else if (q.result.marks < 0) {
+      const neg = Math.abs(q.result.marks)
+      overallNegative += neg
+      bySubject[q.subject]!.negative += neg
+    }
+  }
+
+  for (const v of Object.values(bySubject)) {
+    v.positive = Math.round(v.positive * 10) / 10
+    v.negative = Math.round(v.negative * 10) / 10
+  }
+
+  const lossPct = overallPositive > 0 ? Math.round((overallNegative / overallPositive) * 1000) / 10 : 0
+  return {
+    overallPositive: Math.round(overallPositive * 10) / 10,
+    overallNegative: Math.round(overallNegative * 10) / 10,
+    lossPct,
+    bySubject,
+  }
+})
+
+const difficultyBreakdown = computed(() => {
+  const acc: Record<'Easy' | 'Med' | 'Hard', { total: number, correct: number, incorrect: number, unattempted: number }> = {
+    Easy: { total: 0, correct: 0, incorrect: 0, unattempted: 0 },
+    Med: { total: 0, correct: 0, incorrect: 0, unattempted: 0 },
+    Hard: { total: 0, correct: 0, incorrect: 0, unattempted: 0 },
+  }
+  const missedEasy: TestResultQuestionData[] = []
+
+  for (const q of allQuestionsList.value) {
+    if (q.result.status === 'notConsidered') continue
+    const lvl = getQuestionDifficulty(q)
+    const row = acc[lvl]
+    row.total++
+    if (q.result.status === 'correct' || q.result.status === 'bonus' || q.result.status === 'dropped' || q.result.status === 'partial') {
+      row.correct++
+    }
+    else if (q.result.status === 'incorrect') {
+      row.incorrect++
+      if (lvl === 'Easy') missedEasy.push(q)
+    }
+    else {
+      row.unattempted++
+      if (lvl === 'Easy') missedEasy.push(q)
+    }
+  }
+
+  const levels = [
+    { level: 'Easy', colorClass: 'text-emerald-400', ...acc.Easy },
+    { level: 'Medium', colorClass: 'text-amber-400', ...acc.Med },
+    { level: 'Hard', colorClass: 'text-rose-400', ...acc.Hard },
+  ].map((row) => {
+    const den = row.correct + row.incorrect
+    return {
+      ...row,
+      accuracy: den > 0 ? Math.round((row.correct / den) * 1000) / 10 : 0,
+    }
+  })
+
+  return { levels, missedEasy }
+})
+
+const sectionPerformanceRows = computed(() => {
+  const map = new Map<string, {
+    subject: string
+    section: string
+    total: number
+    attempted: number
+    correct: number
+    incorrect: number
+    unattempted: number
+    score: number
+    maxMarks: number
+    timeSpentSec: number
+  }>()
+
+  for (const q of allQuestionsList.value) {
+    if (q.result.status === 'notConsidered') continue
+    const key = `${q.subject}::${q.section}`
+    const row = map.get(key) ?? {
+      subject: q.subject,
+      section: q.section,
+      total: 0,
+      attempted: 0,
+      correct: 0,
+      incorrect: 0,
+      unattempted: 0,
+      score: 0,
+      maxMarks: 0,
+      timeSpentSec: 0,
+    }
+    row.total++
+    row.maxMarks += q.marks?.max ?? q.marks?.cm ?? 4
+    row.score += q.result.marks
+    row.timeSpentSec += Math.round(q.timeSpent || 0)
+    if (q.status === 'answered' || q.status === 'markedAnswered') row.attempted++
+    if (q.result.status === 'correct' || q.result.status === 'bonus' || q.result.status === 'dropped' || q.result.status === 'partial') {
+      row.correct++
+    }
+    else if (q.result.status === 'incorrect') {
+      row.incorrect++
+    }
+    else {
+      row.unattempted++
+    }
+    map.set(key, row)
+  }
+
+  return [...map.values()].map((r) => {
+    const den = r.correct + r.incorrect
+    return {
+      ...r,
+      score: Math.round(r.score * 10) / 10,
+      accuracy: den > 0 ? Math.round((r.correct / den) * 1000) / 10 : 0,
+      avgTimeSec: r.total > 0 ? Math.round(r.timeSpentSec / r.total) : 0,
+    }
+  })
+})
+
+const revisitImpact = computed(() => {
+  let firstCorrect = 0
+  let firstWrong = 0
+  let firstMarks = 0
+  let firstCount = 0
+  let revCorrect = 0
+  let revWrong = 0
+  let revMarks = 0
+  let revCount = 0
+
+  for (const q of allQuestionsList.value) {
+    if (q.result.status === 'notConsidered') continue
+    if (q.status !== 'answered' && q.status !== 'markedAnswered') continue
+    const visits = getVisitCount(q.queId)
+    const isRight = q.result.status === 'correct' || q.result.status === 'bonus' || q.result.status === 'dropped' || q.result.status === 'partial'
+    const isWrong = q.result.status === 'incorrect'
+
+    if (visits >= 2) {
+      revCount++
+      revMarks += q.result.marks
+      if (isRight) revCorrect++
+      if (isWrong) revWrong++
+    }
+    else {
+      firstCount++
+      firstMarks += q.result.marks
+      if (isRight) firstCorrect++
+      if (isWrong) firstWrong++
+    }
+  }
+
+  const firstDen = firstCorrect + firstWrong
+  const revDen = revCorrect + revWrong
+  return {
+    firstPassCount: firstCount,
+    firstPassMarks: Math.round(firstMarks * 10) / 10,
+    firstPassAcc: firstDen > 0 ? Math.round((firstCorrect / firstDen) * 1000) / 10 : 0,
+    revisitCount: revCount,
+    revisitMarks: Math.round(revMarks * 10) / 10,
+    revisitAcc: revDen > 0 ? Math.round((revCorrect / revDen) * 1000) / 10 : 0,
+  }
+})
+
+const slowest5Questions = computed(() => {
+  return [...allQuestionsList.value]
+    .filter(q => q.result.status !== 'notConsidered' && (q.timeSpent || 0) > 0)
+    .sort((a, b) => (b.timeSpent || 0) - (a.timeSpent || 0))
+    .slice(0, 5)
+})
+
+const fastest5SolvedQuestions = computed(() => {
+  return [...allQuestionsList.value]
+    .filter(q => (q.result.status === 'correct' || q.result.status === 'partial') && (q.timeSpent || 0) > 0)
+    .sort((a, b) => (a.timeSpent || 0) - (b.timeSpent || 0))
+    .slice(0, 5)
+})
+
 function getSliderIdealTime(subject: string): number {
   const s = subject.toLowerCase()
   if (s.includes('chem')) return idealTimeSliders.Chemistry
@@ -1126,6 +1715,7 @@ const filteredSortedQuestions = computed(() => {
     if (qFilter.value === 'wrong') return q.result.status === 'incorrect'
     if (qFilter.value === 'unattempted') return q.result.status === 'notAnswered'
     if (qFilter.value === 'painful') return isPainfulQuestion(q.queId)
+    if (qFilter.value === 'missed_easy') return getQuestionDifficulty(q) === 'Easy' && (q.result.status === 'incorrect' || q.result.status === 'notAnswered')
     if (qFilter.value === 'marked') return q.status === 'marked' || q.status === 'markedAnswered'
     return true
   })
@@ -1314,6 +1904,166 @@ const phaseBreakdownChartOption = computed(() => {
         data: phases.map(p => p.accuracy),
         itemStyle: { color: '#34d399' },
         lineStyle: { width: 3 },
+      },
+    ],
+  }
+})
+
+const peerDistributionChartOption = computed(() => {
+  const scores = attempt.value?.peerBenchmarks?.peerScores || []
+  const maxM = Math.max(100, analytics.value?.maxMarks || 300)
+  const step = maxM > 200 ? 50 : 25
+  const bins: Array<{ label: string, count: number, isOwn: boolean }> = []
+  const userScore = analytics.value?.score ?? 0
+
+  for (let start = 0; start < maxM; start += step) {
+    const end = Math.min(maxM, start + step)
+    const count = scores.filter(s => s >= start && (end === maxM ? s <= end : s < end)).length
+    const isOwn = userScore >= start && (end === maxM ? userScore <= end : userScore < end)
+    bins.push({ label: `${start}-${end}`, count, isOwn })
+  }
+
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis' },
+    grid: { left: 36, right: 16, top: 20, bottom: 28 },
+    xAxis: { type: 'category', data: bins.map(b => b.label), axisLabel: { color: chartTextColor.value, fontSize: 11 } },
+    yAxis: { type: 'value', minInterval: 1, axisLabel: { color: chartTextColor.value }, splitLine: { lineStyle: { color: 'rgba(148,163,184,0.16)' } } },
+    series: [{
+      name: 'Attempts',
+      type: 'bar',
+      data: bins.map(b => ({
+        value: b.count,
+        itemStyle: {
+          color: b.isOwn ? '#34d399' : '#64748b',
+          borderRadius: [6, 6, 0, 0],
+        },
+      })),
+    }],
+  }
+})
+
+const subjectBucketChartOption = computed(() => {
+  const subjects = availableSubjects.value
+  const counts = subjects.map((sub) => {
+    const ideal = getSliderIdealTime(sub)
+    let perfect = 0
+    let overtime = 0
+    let wasted = 0
+    let confused = 0
+    for (const q of allQuestionsList.value) {
+      if (q.subject !== sub || q.result.status === 'notConsidered') continue
+      const t = q.timeSpent || 0
+      if (q.result.status === 'correct' || q.result.status === 'partial' || q.result.status === 'bonus' || q.result.status === 'dropped') {
+        if (t <= ideal) perfect++
+        else overtime++
+      }
+      else if (q.result.status === 'incorrect') wasted++
+      else if (t > 0) confused++
+    }
+    return { perfect, overtime, wasted, confused }
+  })
+
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    legend: { top: 0, textStyle: { color: chartTextColor.value } },
+    grid: { left: 38, right: 16, top: 36, bottom: 28 },
+    xAxis: { type: 'category', data: subjects, axisLabel: { color: chartTextColor.value } },
+    yAxis: { type: 'value', axisLabel: { color: chartTextColor.value }, splitLine: { lineStyle: { color: 'rgba(148,163,184,0.16)' } } },
+    series: [
+      { name: 'Perfect', type: 'bar', stack: 'b', data: counts.map(c => c.perfect), itemStyle: { color: '#34d399' } },
+      { name: 'Overtime', type: 'bar', stack: 'b', data: counts.map(c => c.overtime), itemStyle: { color: '#f59e0b' } },
+      { name: 'Wasted', type: 'bar', stack: 'b', data: counts.map(c => c.wasted), itemStyle: { color: '#f43f5e' } },
+      { name: 'Confused', type: 'bar', stack: 'b', data: counts.map(c => c.confused), itemStyle: { color: '#8b5cf6' } },
+    ],
+  }
+})
+
+const pacingTrajectoryChartOption = computed(() => {
+  const logs = testResultJsonData.value?.testLogs || []
+  const durSec = testResultJsonData.value?.testConfig?.testDurationInSeconds || 10800
+  const startedRemaining = logs.find(l => l.type === 'testStarted')?.testTime ?? durSec
+
+  // Determine final saved elapsed minute for each answered question
+  const finalSavedMin = new Map<number, number>()
+  for (const log of logs) {
+    if (log.type === 'answerSaved' && log.current?.queId) {
+      const elapsedMin = Math.max(0, Math.min(Math.ceil(durSec / 60), Math.round((startedRemaining - log.testTime) / 60)))
+      finalSavedMin.set(log.current.queId, elapsedMin)
+    }
+  }
+
+  const events: Array<{ min: number, marks: number }> = []
+  for (const q of allQuestionsList.value) {
+    if (q.result.status === 'notConsidered') continue
+    if (q.status === 'answered' || q.status === 'markedAnswered') {
+      events.push({ min: finalSavedMin.get(q.queId) ?? 0, marks: q.result.marks })
+    }
+  }
+  events.sort((a, b) => a.min - b.min)
+
+  const totalMins = Math.max(30, Math.round(durSec / 60))
+  const checkpoints: number[] = []
+  for (let m = 0; m <= totalMins; m += 15) checkpoints.push(m)
+  if (checkpoints[checkpoints.length - 1] !== totalMins) checkpoints.push(totalMins)
+
+  const scoreSeries: number[] = []
+  const countSeries: number[] = []
+  for (const cp of checkpoints) {
+    let cumScore = 0
+    let cumCount = 0
+    for (const ev of events) {
+      if (ev.min <= cp) {
+        cumScore += ev.marks
+        cumCount++
+      }
+    }
+    scoreSeries.push(Math.round(cumScore * 10) / 10)
+    countSeries.push(cumCount)
+  }
+
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis' },
+    legend: { top: 0, textStyle: { color: chartTextColor.value } },
+    grid: { left: 42, right: 42, top: 36, bottom: 28 },
+    xAxis: { type: 'category', data: checkpoints.map(m => `${m}m`), axisLabel: { color: chartTextColor.value, fontSize: 11 } },
+    yAxis: [
+      { type: 'value', name: 'Score', axisLabel: { color: chartTextColor.value }, splitLine: { lineStyle: { color: 'rgba(148,163,184,0.16)' } } },
+      { type: 'value', name: 'Qs', axisLabel: { color: chartTextColor.value }, splitLine: { show: false } },
+    ],
+    series: [
+      { name: 'Cumulative Score', type: 'line', smooth: true, data: scoreSeries, itemStyle: { color: '#34d399' }, lineStyle: { width: 3 } },
+      { name: 'Solved Count', type: 'line', yAxisIndex: 1, smooth: true, data: countSeries, itemStyle: { color: '#38bdf8' }, lineStyle: { width: 2, type: 'dashed' } },
+    ],
+  }
+})
+
+const peerSubjectTimeChartOption = computed(() => {
+  const subs = analytics.value?.subjectBreakdown || []
+  return {
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis' },
+    legend: { top: 0, textStyle: { color: chartTextColor.value } },
+    grid: { left: 42, right: 16, top: 36, bottom: 28 },
+    xAxis: { type: 'category', data: subs.map(s => s.subject), axisLabel: { color: chartTextColor.value } },
+    yAxis: { type: 'value', name: 'Mins', axisLabel: { color: chartTextColor.value }, splitLine: { lineStyle: { color: 'rgba(148,163,184,0.16)' } } },
+    series: [
+      {
+        name: 'Your Time',
+        type: 'bar',
+        data: subs.map(s => Math.round((s.timeSpentSec / 60) * 10) / 10),
+        itemStyle: { color: '#38bdf8', borderRadius: [6, 6, 0, 0] },
+      },
+      {
+        name: 'Peer Avg Time',
+        type: 'bar',
+        data: subs.map((s) => {
+          const b = getSubjectBenchmark(s.subject)
+          return b ? Math.round((b.avgTimeSec / 60) * 10) / 10 : Math.round((s.timeSpentSec / 60) * 10) / 10
+        }),
+        itemStyle: { color: '#94a3b8', borderRadius: [6, 6, 0, 0] },
       },
     ],
   }
@@ -1583,6 +2333,11 @@ function buildChartsAndScoreCards(data: TestResultJsonOutput, testId: string, ma
 }
 
 onMounted(async () => {
+  loadIdealTimes()
+  idealTimeSliders.Chemistry = idealTimes.value.Chemistry
+  idealTimeSliders.Physics = idealTimes.value.Physics
+  idealTimeSliders.Mathematics = idealTimes.value.Mathematics
+
   loading.value = true
   try {
     const res = await $fetch<AttemptDetailResponse>(`/api/attempts/${attemptId.value}`)

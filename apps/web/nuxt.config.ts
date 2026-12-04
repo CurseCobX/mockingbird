@@ -69,6 +69,7 @@ export default defineNuxtConfig({
     supabaseUrl: process.env.SUPABASE_URL || '',
     supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
     adminEmails: process.env.ADMIN_EMAILS || '',
+    adminPasscode: process.env.ADMIN_PASSCODE || '11jan2009',
     webhookSecret: process.env.WEBHOOK_SECRET || '',
     minPrice: Math.max(250, Number(process.env.MIN_PRICE || 250)),
     oauth: {

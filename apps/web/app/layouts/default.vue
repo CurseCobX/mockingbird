@@ -5,6 +5,7 @@
   >
     <MainNavBar />
     <slot />
+    <AdminPasscodeModal />
   </div>
 </template>
 

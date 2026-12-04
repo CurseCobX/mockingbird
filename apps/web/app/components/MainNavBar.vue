@@ -53,12 +53,19 @@
         </button>
 
         <template v-if="session?.authenticated && session.user">
-          <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs lg-text-primary">
+          <div
+            class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs lg-text-primary select-none"
+            @pointerdown="startHold"
+            @pointerup="cancelHold"
+            @pointerleave="cancelHold"
+            @pointercancel="cancelHold"
+            @contextmenu.prevent
+          >
             <img
               v-if="session.user.avatarUrl"
               :src="session.user.avatarUrl"
               alt="Avatar"
-              class="size-5 rounded-full object-cover"
+              class="size-5 rounded-full object-cover pointer-events-none"
             >
             <span class="max-w-36 truncate font-medium">{{ session.user.email }}</span>
           </div>
@@ -90,8 +97,19 @@
             </button>
           </UiSheetTrigger>
           <UiSheetContent side="right">
-            <UiSheetHeader class="p-4">
+            <UiSheetHeader class="p-4 space-y-2">
               <UiSheetTitle class="text-lg">Mockingbird</UiSheetTitle>
+              <div
+                v-if="session?.user?.email"
+                class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs lg-text-primary select-none"
+                @pointerdown="startHold"
+                @pointerup="cancelHold"
+                @pointerleave="cancelHold"
+                @pointercancel="cancelHold"
+                @contextmenu.prevent
+              >
+                <span class="truncate font-medium">{{ session.user.email }}</span>
+              </div>
             </UiSheetHeader>
             <div class="p-3 space-y-2">
               <UiSheetClose
@@ -123,6 +141,7 @@ import { MAIN_NAV_BAR_HEIGHT } from '#layers/shared/shared/constants'
 const { isFullscreen } = useFullscreen()
 const { session, logout } = useMockingbirdSession()
 const { glassMode, toggleGlassTheme } = useLiquidGlassTheme()
+const { startHold, cancelHold } = useHiddenAdminGate()
 
 const mainNavBarHeightCssVar = useCssVar(
   MAIN_NAV_BAR_HEIGHT.cssVar,
@@ -137,7 +156,7 @@ watch(
 )
 
 const visibleMenuItems = computed(() => {
-  const items = [
+  return [
     {
       title: 'Dashboard',
       href: '/dashboard',
@@ -153,16 +172,11 @@ const visibleMenuItems = computed(() => {
       href: '/leaderboard',
       icon: 'material-symbols:trophy-rounded',
     },
+    {
+      title: 'Settings',
+      href: '/settings',
+      icon: 'material-symbols:settings-rounded',
+    },
   ]
-
-  if (session.value?.isAdmin) {
-    items.push({
-      title: 'Admin',
-      href: '/admin',
-      icon: 'material-symbols:admin-panel-settings-rounded',
-    })
-  }
-
-  return items
 })
 </script>

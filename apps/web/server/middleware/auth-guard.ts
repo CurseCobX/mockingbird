@@ -14,6 +14,7 @@ const PROTECTED_PAGE_PREFIXES = [
   '/analysis',
   '/notebook',
   '/leaderboard',
+  '/settings',
   '/cbt',
   '/admin',
 ]
@@ -53,16 +54,20 @@ export default defineEventHandler(async (event) => {
         statusMessage: 'Unauthorized: Google sign-in required.',
       })
     }
+    // Passcode unlock endpoint checks passcode inside handler (no pre-existing access required)
+    if (path === '/api/admin/unlock-console' || path === '/api/admin/lock-console') {
+      return
+    }
     if (!ctx.hasAccess) {
       throw createError({
         statusCode: 403,
         statusMessage: 'Forbidden: Paid access required.',
       })
     }
-    if (matchesPrefix(path, '/api/admin') && !ctx.isAdmin) {
+    if (matchesPrefix(path, '/api/admin') && !ctx.adminUnlocked) {
       throw createError({
         statusCode: 403,
-        statusMessage: 'Forbidden: Admin access required.',
+        statusMessage: 'Forbidden: Admin passcode verification required.',
       })
     }
     return
@@ -71,11 +76,17 @@ export default defineEventHandler(async (event) => {
   // Protected page routes (server-redirect to /unlock if unpaid/unauthenticated)
   if (PROTECTED_PAGE_PREFIXES.some(prefix => matchesPrefix(path, prefix))) {
     const ctx = await getAuthContext(event)
+    if (matchesPrefix(path, '/admin')) {
+      if (!ctx.authenticated) {
+        return sendRedirect(event, '/unlock', 302)
+      }
+      if (!ctx.adminUnlocked) {
+        return sendRedirect(event, ctx.hasAccess ? '/dashboard' : '/unlock', 302)
+      }
+      return
+    }
     if (!ctx.authenticated || !ctx.hasAccess) {
       return sendRedirect(event, '/unlock', 302)
-    }
-    if (matchesPrefix(path, '/admin') && !ctx.isAdmin) {
-      return sendRedirect(event, '/dashboard', 302)
     }
   }
 })

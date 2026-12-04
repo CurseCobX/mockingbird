@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
   const [peerAttemptsRes, bookmarksRes] = await Promise.all([
     supabase
       .from('attempts')
-      .select('id, score, accuracy, attempt_json')
+      .select('id, user_email, score, max_marks, accuracy, attempt_json, analytics_json, created_at')
       .eq('test_id', attempt.test_id)
       .order('score', { ascending: false })
       .order('accuracy', { ascending: false }),
@@ -68,12 +68,16 @@ export default defineEventHandler(async (event) => {
     : userScore
   const topPeerScore = peerScores.length > 0 ? Math.max(...peerScores) : userScore
 
-  // Compute Peer Ghost Stats per queId
+  // Compute Peer Ghost Stats per queId + Subject-Wise Peer Benchmarks
   const qAgg = new Map<number, { sampleSize: number, correctCount: number, totalTimeSec: number }>()
+  const subjectPeerAgg = new Map<string, Array<{ attemptId: string, score: number, timeSec: number }>>()
+
   for (const pRow of peerRows) {
     const pJson = pRow.attempt_json as Partial<TestResultJsonOutput> | null
     if (!pJson?.testResultData) continue
-    for (const subData of Object.values(pJson.testResultData)) {
+    for (const [subName, subData] of Object.entries(pJson.testResultData)) {
+      let subScore = 0
+      let subTime = 0
       for (const secData of Object.values(subData)) {
         for (const q of Object.values(secData)) {
           if (!q || typeof q.queId !== 'number') continue
@@ -82,12 +86,62 @@ export default defineEventHandler(async (event) => {
           if (q.result?.status === 'correct' || q.result?.status === 'bonus' || q.result?.status === 'dropped') {
             cur.correctCount += 1
           }
-          cur.totalTimeSec += Math.max(0, Math.round(q.timeSpent || 0))
+          const qTime = Math.max(0, Math.round(q.timeSpent || 0))
+          cur.totalTimeSec += qTime
           qAgg.set(q.queId, cur)
+
+          if (q.result?.status !== 'notConsidered') {
+            subScore += Number(q.result?.marks || 0)
+            subTime += qTime
+          }
         }
       }
+      const list = subjectPeerAgg.get(subName) ?? []
+      list.push({ attemptId: pRow.id, score: Math.round(subScore * 100) / 100, timeSec: subTime })
+      subjectPeerAgg.set(subName, list)
     }
   }
+
+  const subjectBenchmarks: Record<string, {
+    rank: number
+    total: number
+    percentile: number
+    avgScore: number
+    topScore: number
+    avgTimeSec: number
+  }> = {}
+
+  for (const [subName, rows] of subjectPeerAgg.entries()) {
+    const scores = rows.map(r => r.score)
+    const times = rows.map(r => r.timeSec)
+    const own = rows.find(r => r.attemptId === attempt.id)
+    const ownScore = own?.score ?? 0
+    const subRank = scores.filter(s => s > ownScore).length + 1
+    const subBelowEq = scores.filter(s => s <= ownScore).length
+    subjectBenchmarks[subName] = {
+      rank: subRank,
+      total: rows.length,
+      percentile: rows.length <= 1 ? 100 : Math.round((subBelowEq / rows.length) * 1000) / 10,
+      avgScore: rows.length > 0 ? Math.round((scores.reduce((a, b) => a + b, 0) / rows.length) * 10) / 10 : ownScore,
+      topScore: rows.length > 0 ? Math.max(...scores) : ownScore,
+      avgTimeSec: times.length > 0 ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0,
+    }
+  }
+
+  const attemptHistory = peerRows
+    .filter(r => r.user_email === attempt.user_email)
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    .map(r => {
+      const aJson = (r.analytics_json || {}) as { totalTimeSec?: number }
+      return {
+        id: r.id,
+        score: Number(r.score),
+        maxMarks: Number(r.max_marks),
+        accuracy: Number(r.accuracy),
+        totalTimeSec: Number(aJson.totalTimeSec || 0),
+        createdAt: r.created_at,
+      }
+    })
 
   const questionStats: Record<number, { correctPct: number, avgTimeSec: number, sampleSize: number }> = {}
   for (const [queId, agg] of qAgg.entries()) {
@@ -129,7 +183,9 @@ export default defineEventHandler(async (event) => {
       topPeerScore,
       peerScores,
       questionStats,
+      subjectBenchmarks,
     },
+    attemptHistory,
     existingBookmarks,
   }
 })
