@@ -13,8 +13,8 @@ importers:
   apps/web:
     dependencies:
       '@mdit/plugin-img-size':
-        specifier: 1.0.1
-        version: 1.0.1(markdown-it@14.3.0)
+        specifier: 1.3.0
+        version: 1.3.0(markdown-it@14.3.0)
       '@mdit/plugin-tasklist':
         specifier: 1.0.1
         version: 1.0.1(markdown-it@14.3.0)
@@ -1273,11 +1273,20 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@mdit/plugin-img-size@1.0.1':
-    resolution: {integrity: sha512-9NBklpT1DZqcdQ9vL3bveA/XN9GxDwaFpXp8Udy6i2i1dctydLSzvxFOIuO3X5kAym3/XpZfXSTen15mj35tHQ==}
+  '@mdit/helper@1.2.1':
+    resolution: {integrity: sha512-OS++ECXryTqYD3IQFngmYI5Eag8ZftewAmsFnZ8EqBV+YpoTNVFubb9fFgQDkxdNdDT/oh5wtEzcj1Tu1/BLSQ==}
     engines: {node: '>=22'}
     peerDependencies:
-      markdown-it: ^14.2.0
+      markdown-it: ^15.0.3
+    peerDependenciesMeta:
+      markdown-it:
+        optional: true
+
+  '@mdit/plugin-img-size@1.3.0':
+    resolution: {integrity: sha512-ZiMIndscjDJeEywWeK/mfGcmegE8htqONe5+Jy/I0GGZzd26S+yf78z+1cOwBD02z9IOcfpl5n07STzQb0WLqA==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      markdown-it: ^15.0.3
     peerDependenciesMeta:
       markdown-it:
         optional: true
@@ -8248,9 +8257,13 @@ snapshots:
       - encoding
       - supports-color
 
-  '@mdit/plugin-img-size@1.0.1(markdown-it@14.3.0)':
+  '@mdit/helper@1.2.1(markdown-it@14.3.0)':
+    optionalDependencies:
+      markdown-it: 14.3.0
+
+  '@mdit/plugin-img-size@1.3.0(markdown-it@14.3.0)':
     dependencies:
-      '@types/markdown-it': 14.1.2
+      '@mdit/helper': 1.2.1(markdown-it@14.3.0)
     optionalDependencies:
       markdown-it: 14.3.0
 
