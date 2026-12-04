@@ -90,10 +90,13 @@
                 Scan with FamPay / GPay / PhonePe / Paytm
               </p>
               <p class="mt-1 text-xs text-slate-300">
-                Pay exactly <span class="text-emerald-300 font-semibold">₹{{ unlockPrice }}</span>
+                Pay <span class="text-emerald-300 font-semibold">₹{{ unlockPrice }}</span> (minimum ₹{{ unlockPrice }})
                 <template v-if="fampayUpiId">
                   to <span class="font-mono text-cyan-200">{{ fampayUpiId }}</span>
                 </template>
+              </p>
+              <p class="mt-1.5 text-[11px] text-amber-200/90">
+                Payments below ₹{{ unlockPrice }} cannot pass the paygate.
               </p>
             </div>
 
@@ -173,6 +176,30 @@
             </div>
           </div>
         </div>
+
+        <!-- Stuck Payment Support & Credits -->
+        <div class="mt-6 liquid-subcard rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/15">
+          <div class="space-y-1 text-left">
+            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-200">
+              <Icon name="mdi:lifebuoy" size="1rem" />
+              <span>Need Help / Stuck After Paying?</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Built by <span class="font-semibold text-white">Lumination Spectre</span> (fellow JEE aspirant). If your access didn’t unlock within 2 minutes of paying ₹{{ unlockPrice }}+, email your Gmail &amp; payment screenshot + 12-digit UTR to
+              <a
+                href="mailto:subbyshoot@gmail.com?subject=Mockingbird%20Payment%20Support"
+                class="font-mono font-semibold text-emerald-300 underline decoration-emerald-400/50 hover:text-emerald-200"
+              >subbyshoot@gmail.com</a>.
+            </p>
+          </div>
+          <a
+            href="mailto:subbyshoot@gmail.com?subject=Mockingbird%20Payment%20Support"
+            class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 px-4 py-2 text-xs font-semibold text-white transition"
+          >
+            <Icon name="mdi:email-outline" size="1rem" />
+            <span>Contact Support</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -182,7 +209,7 @@
 const runtimeConfig = useRuntimeConfig()
 const { session, refreshSession } = useMockingbirdSession()
 
-const unlockPrice = computed(() => session.value?.minPrice || runtimeConfig.public.unlockPriceInr || 199)
+const unlockPrice = computed(() => Math.max(250, session.value?.minPrice || runtimeConfig.public.unlockPriceInr || 250))
 const fampayUpiId = computed(() => runtimeConfig.public.fampayUpiId || '')
 
 const utrInput = ref(session.value?.user?.submittedUtr || '')

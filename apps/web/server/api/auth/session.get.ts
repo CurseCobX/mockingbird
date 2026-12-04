@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     isPaid: ctx.isPaid,
     isAdmin: ctx.isAdmin,
     hasAccess: ctx.hasAccess,
-    minPrice: Number(config.minPrice || 199),
+    minPrice: Math.max(250, Number(config.minPrice || 250)),
     user: ctx.user
       ? {
           email: ctx.user.email,

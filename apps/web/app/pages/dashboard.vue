@@ -321,6 +321,20 @@
           </article>
         </div>
       </section>
+
+      <!-- Credits & Support Footer -->
+      <footer class="lg-card px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs lg-text-muted">
+        <p>
+          Mockingbird · Built by <span class="font-semibold lg-text-primary">Lumination Spectre</span> (fellow JEE aspirant) · CBT engine powered by <span class="lg-text-secondary">pdf2cbt</span>
+        </p>
+        <p>
+          Need support? Email
+          <a
+            href="mailto:subbyshoot@gmail.com?subject=Mockingbird%20Support"
+            class="font-mono font-semibold text-emerald-400 hover:underline"
+          >subbyshoot@gmail.com</a>
+        </p>
+      </footer>
     </div>
   </div>
 </template>

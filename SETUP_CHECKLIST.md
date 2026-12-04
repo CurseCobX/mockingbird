@@ -17,26 +17,27 @@
    - Production: `https://<your-vercel-domain>/auth/google`
 5. Copy **Client ID** (`NUXT_OAUTH_GOOGLE_CLIENT_ID`) and **Client Secret** (`NUXT_OAUTH_GOOGLE_CLIENT_SECRET`).
 
-## 3. FamPay Paywall & Webhook Setup
-1. Replace `apps/web/public/fampay-qr.png` with your real FamPay / UPI QR code image.
-2. Set `MIN_PRICE` (e.g., `199`), `FAMPAY_UPI_ID`, and a strong `WEBHOOK_SECRET`.
-3. Configure your SMS/notification forwarder (MacroDroid / Tasker / IFTTT / server listener) to POST to:
-   - URL: `https://<your-vercel-domain>/api/confirm-payment`
-   - Header: `Authorization: Bearer <WEBHOOK_SECRET>`
-   - Body: `{ "utr": "<12-digit-utr>", "amount": 199 }`
+## 3. FamPay Paywall & Google Apps Script Setup (`harshit0616t@gmail.com`)
+1. `apps/web/public/fampay-qr.png` is preloaded with the live FamPay UPI QR image.
+2. Minimum unlock payment is strictly **₹250** (`MIN_PRICE=250` — payments below ₹250 are rejected by `/api/confirm-payment`). Set `FAMPAY_UPI_ID` and a strong `WEBHOOK_SECRET` in Vercel Environment Variables.
+3. Open [Google Apps Script](https://script.google.com) signed in as **`harshit0616t@gmail.com`** and paste [`scripts/google-apps-script-fampay.gs`](scripts/google-apps-script-fampay.gs) into `Code.gs`.
+4. Under **Project Settings -> Script Properties**, set:
+   - `MOCKINGBIRD_URL`: `https://mockingbird.vercel.app` (or `https://mocking-bird.vercel.app` if that domain was assigned)
+   - `WEBHOOK_SECRET`: exact match of Vercel's `WEBHOOK_SECRET`
+   - `MIN_PRICE_INR`: `250`
+5. Run `installOneMinuteTrigger()` once to authorize Gmail + `UrlFetchApp` and auto-verify UTRs every 1 minute (`POST /api/confirm-payment` with `Authorization: Bearer <WEBHOOK_SECRET>` and `{ "utr": "<12-digit-utr>", "amount": 250 }`).
 
-## 4. Vercel Deployment
-1. Import the private GitHub repository `mockingbird` into Vercel.
-2. Configure Project Settings:
-   - **Framework Preset**: `Nuxt.js` (or `Other`)
-   - **Root Directory**: `.` (repository root)
-   - **Install Command**: `pnpm install`
-   - **Build Command**: `pnpm build`
-   - **Output Directory**: `apps/web/.vercel/output` (Nitro `preset: 'vercel'` output)
-3. Add all environment variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables** (Production & Preview).
-4. Deploy!
+## 4. Vercel Auto-Deploy Setup (Git-Linked to `cursecobx/mockingbird`)
+1. Push `main` to `https://github.com/cursecobx/mockingbird.git`.
+2. In Vercel, import `cursecobx/mockingbird` with project name `mockingbird` (`mockingbird.vercel.app`, falling back to `mocking-bird` / `mocking-bird.vercel.app` only if unavailable).
+3. Root `vercel.json` is preconfigured for monorepo auto-deploys (`pnpm install`, `pnpm build`, `outputDirectory: apps/web/.vercel/output`, `framework: null`). Every `git push origin main` deploys automatically without manual pushes.
+4. Add all environment variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables** (Production & Preview) and deploy.
 
-## 5. Admin Test Publishing
+## 5. Credits & Support
+- Built & maintained by **Lumination Spectre** (fellow JEE aspirant) — Support email: `subbyshoot@gmail.com`.
+- Built directly on top of [`TheMoonVyy/pdf2cbt`](https://github.com/TheMoonVyy/pdf2cbt) (AGPL-3.0-or-later, `LICENSE` preserved).
+
+## 6. Admin Test Publishing
 1. Ensure your Gmail is listed in `ADMIN_EMAILS`.
 2. Sign in with Google and visit `/admin`.
 3. Upload a `pdf2cbt` Test `.zip` (with `data.json` + `{Section}__--__{secQueId}__--__{part}.png`) and `pdf2cbt_answer_key.json`.

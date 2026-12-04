@@ -32,7 +32,7 @@ export default defineNuxtConfig({
     charts: ['BarChart'],
   },
   site: {
-    url: process.env.NUXT_PUBLIC_SITE_URL || 'https://mockingbird.vercel.app',
+    url: process.env.NUXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://mockingbird.vercel.app'),
   },
   sourcemap: {
     server: false,
@@ -64,7 +64,7 @@ export default defineNuxtConfig({
     supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
     adminEmails: process.env.ADMIN_EMAILS || '',
     webhookSecret: process.env.WEBHOOK_SECRET || '',
-    minPrice: Number(process.env.MIN_PRICE || 199),
+    minPrice: Math.max(250, Number(process.env.MIN_PRICE || 250)),
     oauth: {
       google: {
         clientId: process.env.NUXT_OAUTH_GOOGLE_CLIENT_ID || '',
@@ -84,7 +84,7 @@ export default defineNuxtConfig({
       isBackupWebsite: '',
       isBuildForWebsite: '',
       projectVersion: packageJson.version,
-      unlockPriceInr: Number(process.env.MIN_PRICE || 199),
+      unlockPriceInr: Math.max(250, Number(process.env.MIN_PRICE || 250)),
       fampayUpiId: process.env.FAMPAY_UPI_ID || '',
       fampayDisplayName: process.env.FAMPAY_DISPLAY_NAME || 'Mockingbird',
     },
