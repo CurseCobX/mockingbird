@@ -71,7 +71,7 @@ export default defineNuxtConfig({
     adminEmails: process.env.ADMIN_EMAILS || '',
     adminPasscode: process.env.ADMIN_PASSCODE || '11jan2009',
     webhookSecret: process.env.WEBHOOK_SECRET || '',
-    minPrice: Math.max(250, Number(process.env.MIN_PRICE || 250)),
+    minPrice: Math.max(99, Number(process.env.MIN_PRICE || 99)),
     oauth: {
       google: {
         clientId: process.env.NUXT_OAUTH_GOOGLE_CLIENT_ID || '',
@@ -91,7 +91,7 @@ export default defineNuxtConfig({
       isBackupWebsite: '',
       isBuildForWebsite: '',
       projectVersion: packageJson.version,
-      unlockPriceInr: Math.max(250, Number(process.env.MIN_PRICE || 250)),
+      unlockPriceInr: Math.max(99, Number(process.env.MIN_PRICE || 99)),
       fampayUpiId: process.env.FAMPAY_UPI_ID || '',
       fampayDisplayName: process.env.FAMPAY_DISPLAY_NAME || 'Mockingbird',
     },

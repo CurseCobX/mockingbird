@@ -21,7 +21,7 @@
             0ms RAM Question Preloader
           </span>
           <span class="liquid-pill px-3 py-1 text-[11px] font-semibold text-emerald-200 border border-emerald-400/30 bg-emerald-500/10">
-            1-Time ₹250+ Pass
+            First 50 Users · <span class="line-through text-slate-400 mr-1">₹250</span>₹99 Pass
           </span>
         </div>
       </div>

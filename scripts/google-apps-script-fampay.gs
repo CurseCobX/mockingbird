@@ -13,7 +13,7 @@
  *      - MOCKINGBIRD_URL = https://mocking-bird-ivory.vercel.app
  *        (update if you attach a custom domain or another available .vercel.app alias)
  *      - WEBHOOK_SECRET  = <exact same WEBHOOK_SECRET configured in Vercel>
- *      - MIN_PRICE_INR   = 250
+ *      - MIN_PRICE_INR   = 99
  * 4. Run `installFiveMinuteTrigger()` once from the editor toolbar to authorize
  *    Gmail + UrlFetch permissions and start polling every 5 minutes.
  * 5. Optional: run `dryRunLatestUnread()` to inspect regex parsing without mutating Gmail or DB.
@@ -21,11 +21,11 @@
 
 var DEFAULT_CONFIG = {
   MOCKINGBIRD_URL: 'https://mocking-bird-ivory.vercel.app',
-  MIN_PRICE_INR: 250,
+  MIN_PRICE_INR: 99,
   EXPECTED_GMAIL: 'harshit0616t@gmail.com',
-  SEARCH_QUERY: 'is:unread newer_than:2d (FamPay OR FamApp OR UPI OR "received" OR "credited")',
+  SEARCH_QUERY: 'is:unread newer_than:2d (FamPay OR FamApp OR FamX OR UPI OR "dvlprharshit@fam" OR "received" OR "credited")',
   VERIFIED_LABEL: 'Mockingbird/Verified',
-  BELOW_MIN_LABEL: 'Mockingbird/BelowMin250',
+  BELOW_MIN_LABEL: 'Mockingbird/BelowMin99',
 };
 
 function getConfig_() {
@@ -69,7 +69,7 @@ function installFiveMinuteTrigger() {
 
 /**
  * Main polling job: finds unread payment notification emails in Gmail,
- * extracts INR amount (>= 250) and 12-digit UTR, and calls /api/confirm-payment.
+ * extracts INR amount (>= 99) and 12-digit UTR, and calls /api/confirm-payment.
  */
 function processPaymentEmails() {
   var cfg = getConfig_();
@@ -96,7 +96,7 @@ function processPaymentEmails() {
       var msg = messages[m];
       if (!msg.isUnread()) continue;
 
-      var parsed = parsePaymentEmail_(msg.getSubject(), msg.getPlainBody());
+      var parsed = parseMessageWithFallback_(msg);
       if (!parsed) continue;
 
       if (parsed.amount < cfg.minPrice) {
@@ -137,16 +137,34 @@ function processPaymentEmails() {
 function dryRunLatestUnread() {
   var cfg = getConfig_();
   var threads = GmailApp.search(DEFAULT_CONFIG.SEARCH_QUERY, 0, 10);
-  Logger.log('Found %s matching unread thread(s). Target endpoint: %s', threads.length, cfg.endpoint);
+  Logger.log('Found %s matching unread thread(s). Target endpoint: %s | Min INR: %s', threads.length, cfg.endpoint, cfg.minPrice);
 
   for (var t = 0; t < threads.length; t++) {
     var msgs = threads[t].getMessages();
     for (var m = 0; m < msgs.length; m++) {
       if (!msgs[m].isUnread()) continue;
-      var parsed = parsePaymentEmail_(msgs[m].getSubject(), msgs[m].getPlainBody());
+      var parsed = parseMessageWithFallback_(msgs[m]);
       Logger.log('Subject: %s | Parsed: %s', msgs[m].getSubject(), JSON.stringify(parsed));
     }
   }
+}
+
+function parseMessageWithFallback_(msg) {
+  var subject = msg.getSubject() || '';
+  var plainBody = msg.getPlainBody() || '';
+  var parsed = parsePaymentEmail_(subject, plainBody);
+  if (parsed) return parsed;
+
+  if (typeof msg.getBody === 'function') {
+    var htmlBody = msg.getBody() || '';
+    var stripped = htmlBody
+      .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/\s+/g, ' ');
+    return parsePaymentEmail_(subject, stripped);
+  }
+  return null;
 }
 
 function parsePaymentEmail_(subject, body) {
@@ -167,7 +185,7 @@ function parsePaymentEmail_(subject, body) {
 
 function extractUtr_(text) {
   var labeledMatch = text.match(
-    /(?:UTR|UPI\s*Ref(?:erence)?(?:\s*No\.?)?|Ref(?:erence)?\s*(?:No\.?|Number|ID)|RRN|Txn\s*Ref)\s*[:#\-]?\s*(\d{12})\b/i
+    /(?:UTR(?:\s*No\.?)?|(?:UPI|Txn|Transaction)\s*(?:Ref(?:erence)?|ID|No\.?)|Ref(?:erence)?\s*(?:No\.?|Number|ID)|RRN)\s*[:#\-]?\s*(\d{12})\b/i
   );
   if (labeledMatch && labeledMatch[1]) {
     return labeledMatch[1];

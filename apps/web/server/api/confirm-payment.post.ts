@@ -50,7 +50,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const { utr, amount } = parsed.data
-  const minPrice = Math.max(250, Number(config.minPrice || 250))
+  const minPrice = Math.max(99, Number(config.minPrice || 99))
 
   if (amount < minPrice) {
     throw createError({

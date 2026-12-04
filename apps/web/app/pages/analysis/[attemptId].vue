@@ -1304,10 +1304,6 @@ const inspectorSavedMsg = ref('')
 const lensKeywordQuery = ref('')
 const savedBookmarksMap = reactive<Record<number, { mistakeTag: string, note: string }>>({})
 
-watch(inspectedQuestion, () => {
-  lensKeywordQuery.value = ''
-})
-
 const targetScore = computed(() => session.value?.user?.targetScore ?? 200)
 const analytics = computed(() => attempt.value!.analyticsJson)
 const testResultJsonData = computed(() => attempt.value?.attemptJson || null)
@@ -1792,6 +1788,9 @@ function openInspector(queId: number) {
   inspectorTag.value = existing?.mistakeTag || 'Conceptual'
   inspectorNote.value = existing?.note || ''
   inspectorSavedMsg.value = ''
+  lensKeywordQuery.value = ''
+  lensNotice.value = ''
+  lensNeedsManualOpen.value = false
   inspectorOpen.value = true
 }
 

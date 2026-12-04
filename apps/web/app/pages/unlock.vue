@@ -22,9 +22,15 @@
               Full access to all curated mock tests, deep attempt &amp; percentile analytics, Google Lens solutions, and Mistake Notebook.
             </p>
           </div>
-          <div class="liquid-pill px-5 py-3 text-right shrink-0">
-            <div class="text-xs uppercase tracking-wider text-slate-300">One-Time Pass</div>
-            <div class="text-2xl font-extrabold text-emerald-300">₹{{ unlockPrice }}</div>
+          <div class="liquid-pill px-5 py-3 text-right shrink-0 space-y-0.5">
+            <div class="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-300/35 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+              First 50 Users · Early Bird
+            </div>
+            <div class="flex items-baseline justify-end gap-2">
+              <span class="text-sm font-semibold text-slate-400 line-through">₹250</span>
+              <span class="text-2xl font-extrabold text-emerald-300">₹{{ unlockPrice }}</span>
+            </div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-300">One-Time Lifetime Pass</div>
           </div>
         </div>
 
@@ -108,13 +114,46 @@
                 Scan with FamPay / GPay / PhonePe / Paytm
               </p>
               <p class="mt-1 text-xs text-slate-300">
-                Pay <span class="text-emerald-300 font-semibold">₹{{ unlockPrice }}</span> (minimum ₹{{ unlockPrice }})
-                <template v-if="fampayUpiId">
-                  to <span class="font-mono text-cyan-200">{{ fampayUpiId }}</span>
-                </template>
+                Pay <span class="text-emerald-300 font-semibold">₹{{ unlockPrice }}</span>
+                <span class="text-slate-400 line-through ml-1">₹250</span>
+                <span class="ml-1">(early-bird minimum ₹{{ unlockPrice }})</span>
               </p>
-              <p class="mt-1.5 text-[11px] text-amber-200/90">
-                Payments below ₹{{ unlockPrice }} cannot pass the paygate.
+
+              <div
+                v-if="hasValidUpiHandle"
+                class="mt-2.5 flex flex-wrap items-center justify-center gap-2"
+              >
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 px-3 py-1 text-xs font-mono text-cyan-200 transition cursor-pointer"
+                  @click="copyUpiId"
+                >
+                  <span>{{ fampayUpiId }}</span>
+                  <Icon
+                    :name="copiedUpiId ? 'mdi:check' : 'mdi:content-copy'"
+                    size="0.85rem"
+                    :class="copiedUpiId ? 'text-emerald-300' : 'text-slate-300'"
+                  />
+                  <span v-if="copiedUpiId" class="text-[10px] font-sans font-semibold text-emerald-300">Copied</span>
+                </button>
+
+                <a
+                  :href="upiPayDeepLink"
+                  class="sm:hidden inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 px-3 py-1 text-xs font-semibold text-emerald-200 transition"
+                >
+                  <Icon name="mdi:cellphone-arrow-down" size="0.9rem" />
+                  <span>Open UPI App</span>
+                </a>
+              </div>
+              <p
+                v-else-if="fampayUpiId"
+                class="mt-2 text-xs font-medium text-cyan-200"
+              >
+                {{ fampayUpiId }}
+              </p>
+
+              <p class="mt-2 text-[11px] text-amber-200/90">
+                First 50 aspirants offer · Payments below ₹{{ unlockPrice }} cannot pass the paygate.
               </p>
             </div>
 
@@ -245,8 +284,30 @@ const oauthErrorMessage = computed(() => {
   return err ? `Authentication error: ${err}` : ''
 })
 
-const unlockPrice = computed(() => Math.max(250, session.value?.minPrice || runtimeConfig.public.unlockPriceInr || 250))
-const fampayUpiId = computed(() => runtimeConfig.public.fampayUpiId || '')
+const unlockPrice = computed(() => Math.max(99, session.value?.minPrice || runtimeConfig.public.unlockPriceInr || 99))
+const fampayUpiId = computed(() => (runtimeConfig.public.fampayUpiId || '').trim())
+const hasValidUpiHandle = computed(() => /^[^\s@]+@[^\s@]+$/.test(fampayUpiId.value))
+const upiPayDeepLink = computed(() => {
+  if (!hasValidUpiHandle.value) return '#'
+  const pa = encodeURIComponent(fampayUpiId.value)
+  const pn = encodeURIComponent(runtimeConfig.public.fampayDisplayName || 'Mockingbird')
+  return `upi://pay?pa=${pa}&pn=${pn}&am=${unlockPrice.value}&cu=INR`
+})
+const copiedUpiId = ref(false)
+
+async function copyUpiId() {
+  if (!import.meta.client || !navigator.clipboard) return
+  try {
+    await navigator.clipboard.writeText(fampayUpiId.value)
+    copiedUpiId.value = true
+    setTimeout(() => {
+      copiedUpiId.value = false
+    }, 1800)
+  }
+  catch {
+    // Clipboard access blocked cleanly ignored
+  }
+}
 
 const utrInput = ref(session.value?.user?.submittedUtr || '')
 const submittedUtr = ref(session.value?.user?.submittedUtr || '')

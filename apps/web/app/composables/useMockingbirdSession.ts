@@ -35,7 +35,7 @@ export function useMockingbirdSession() {
         isPaid: false,
         isAdmin: false,
         hasAccess: false,
-        minPrice: 250,
+        minPrice: 99,
         user: null,
       }
       return session.value
@@ -49,7 +49,7 @@ export function useMockingbirdSession() {
       isPaid: false,
       isAdmin: false,
       hasAccess: false,
-      minPrice: session.value?.minPrice ?? 250,
+      minPrice: session.value?.minPrice ?? 99,
       user: null,
     }
     await navigateTo('/unlock')

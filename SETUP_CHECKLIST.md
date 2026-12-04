@@ -18,14 +18,14 @@
 5. Copy **Client ID** (`NUXT_OAUTH_GOOGLE_CLIENT_ID`) and **Client Secret** (`NUXT_OAUTH_GOOGLE_CLIENT_SECRET`).
 
 ## 3. FamPay Paywall & Google Apps Script Setup (`harshit0616t@gmail.com`)
-1. `apps/web/public/fampay-qr.png` is preloaded with the live FamPay UPI QR image.
-2. Minimum unlock payment is strictly **₹250** (`MIN_PRICE=250` — payments below ₹250 are rejected by `/api/confirm-payment`). Set `FAMPAY_UPI_ID` and a strong `WEBHOOK_SECRET` in Vercel Environment Variables.
+1. `apps/web/public/fampay-qr.png` is preloaded with the live FamPay UPI QR image (`dvlprharshit@fam`).
+2. Minimum unlock payment is strictly **₹99** (`MIN_PRICE=99` early-bird pricing — payments below ₹99 are rejected by `/api/confirm-payment`). Set `FAMPAY_UPI_ID=dvlprharshit@fam` and a strong `WEBHOOK_SECRET` in Vercel Environment Variables.
 3. Open [Google Apps Script](https://script.google.com) signed in as **`harshit0616t@gmail.com`** and paste [`scripts/google-apps-script-fampay.gs`](scripts/google-apps-script-fampay.gs) into `Code.gs`.
 4. Under **Project Settings -> Script Properties**, set:
    - `MOCKINGBIRD_URL`: `https://mocking-bird-ivory.vercel.app` (or your custom domain)
    - `WEBHOOK_SECRET`: exact match of Vercel's `WEBHOOK_SECRET`
-   - `MIN_PRICE_INR`: `250`
-5. Run `installFiveMinuteTrigger()` once to authorize Gmail + `UrlFetchApp` and auto-verify UTRs every 5 minutes (`POST /api/confirm-payment` with `Authorization: Bearer <WEBHOOK_SECRET>` and `{ "utr": "<12-digit-utr>", "amount": 250 }`).
+   - `MIN_PRICE_INR`: `99`
+5. Run `installFiveMinuteTrigger()` once to authorize Gmail + `UrlFetchApp` and auto-verify UTRs every 5 minutes (`POST /api/confirm-payment` with `Authorization: Bearer <WEBHOOK_SECRET>` and `{ "utr": "<12-digit-utr>", "amount": 99 }`).
 
 ## 4. Vercel Auto-Deploy Setup (Git-Linked to `CurseCobX/mockingbird`)
 1. Vercel project `mocking-bird` (assigned `https://mocking-bird-ivory.vercel.app` — both `mockingbird.vercel.app` and `mocking-bird.vercel.app` are already in use globally by other Vercel accounts) is configured via root `vercel.json` (`pnpm install`, `pnpm build`, `outputDirectory: .vercel/output`, `framework: null`).

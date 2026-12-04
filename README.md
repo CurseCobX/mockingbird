@@ -10,7 +10,7 @@ Mockingbird is a private, Vercel-hosted JEE CBT platform featuring an authentic 
 
 ## Key Features
 
-- **Google OAuth + FamPay ₹250 Paygate (`/unlock`):** Encrypted HTTP-only sessions via `nuxt-auth-utils`, duplicate-UTR protection, and minimum ₹250 payment enforcement (`MIN_PRICE=250`) in `POST /api/confirm-payment`.
+- **Google OAuth + FamPay ₹99 Early-Bird Paygate (`/unlock`):** Encrypted HTTP-only sessions via `nuxt-auth-utils`, duplicate-UTR protection, and minimum ₹99 payment enforcement (`MIN_PRICE=99` to `dvlprharshit@fam`) in `POST /api/confirm-payment`.
 - **Admin Command Center (Hidden 10s Hold + Passcode):** Unlimited-size direct-to-Supabase ZIP + Answer Key uploader (no 4.5 MB limit), test metadata editing, user paywall approvals, and attempt moderation.
 - **Server-Backed CBT Runner (`/test/[testId]` & `/test/retest`):** NTA 5-state palette, MCQ/MSQ/NAT/MSM inputs, `testLogs` telemetry, background RAM question preloading, 15-second local draft recovery, and 3 switchable mid-test themes (**NTA Classic**, **Apple Glass iOS 26**, **Pride Mode**).
 - **Deep Performance Analytics (`/analysis/[attemptId]`):** Server-graded scoring, JEE Main 300-Mark Percentile & AIR Predictor, Peer Rank & Distribution, Score Potential & interactive What-If simulator, 4 attempt buckets, Easy/Med/Hard matrix, 30-minute stamina & late-stage fatigue detection, Question Journey (`Wrong Attempt, Previously Correct`), Peer Ghost Stats, and Liquid Glass Scorecard PNG export.
