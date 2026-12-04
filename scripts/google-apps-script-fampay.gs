@@ -10,8 +10,7 @@
  * 1. Go to https://script.google.com while signed into harshit0616t@gmail.com
  * 2. Create a New Project -> paste this entire file into Code.gs.
  * 3. Open Project Settings -> Script Properties and add:
- *      - MOCKINGBIRD_URL = https://mockingbird.vercel.app
- *        (use https://mocking-bird.vercel.app if that is your deployed Vercel domain)
+ *      - MOCKINGBIRD_URL = https://mocking-bird.vercel.app
  *      - WEBHOOK_SECRET  = <exact same WEBHOOK_SECRET configured in Vercel>
  *      - MIN_PRICE_INR   = 250
  * 4. Run `installOneMinuteTrigger()` once from the editor toolbar to authorize
@@ -20,7 +19,7 @@
  */
 
 var DEFAULT_CONFIG = {
-  MOCKINGBIRD_URL: 'https://mockingbird.vercel.app',
+  MOCKINGBIRD_URL: 'https://mocking-bird.vercel.app',
   MIN_PRICE_INR: 250,
   EXPECTED_GMAIL: 'harshit0616t@gmail.com',
   SEARCH_QUERY: 'is:unread newer_than:2d (FamPay OR FamApp OR UPI OR "received" OR "credited")',

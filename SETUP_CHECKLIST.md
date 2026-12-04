@@ -22,16 +22,15 @@
 2. Minimum unlock payment is strictly **₹250** (`MIN_PRICE=250` — payments below ₹250 are rejected by `/api/confirm-payment`). Set `FAMPAY_UPI_ID` and a strong `WEBHOOK_SECRET` in Vercel Environment Variables.
 3. Open [Google Apps Script](https://script.google.com) signed in as **`harshit0616t@gmail.com`** and paste [`scripts/google-apps-script-fampay.gs`](scripts/google-apps-script-fampay.gs) into `Code.gs`.
 4. Under **Project Settings -> Script Properties**, set:
-   - `MOCKINGBIRD_URL`: `https://mockingbird.vercel.app` (or `https://mocking-bird.vercel.app` if that domain was assigned)
+   - `MOCKINGBIRD_URL`: `https://mocking-bird.vercel.app`
    - `WEBHOOK_SECRET`: exact match of Vercel's `WEBHOOK_SECRET`
    - `MIN_PRICE_INR`: `250`
 5. Run `installOneMinuteTrigger()` once to authorize Gmail + `UrlFetchApp` and auto-verify UTRs every 1 minute (`POST /api/confirm-payment` with `Authorization: Bearer <WEBHOOK_SECRET>` and `{ "utr": "<12-digit-utr>", "amount": 250 }`).
 
-## 4. Vercel Auto-Deploy Setup (Git-Linked to `cursecobx/mockingbird`)
-1. Push `main` to `https://github.com/cursecobx/mockingbird.git`.
-2. In Vercel, import `cursecobx/mockingbird` with project name `mockingbird` (`mockingbird.vercel.app`, falling back to `mocking-bird` / `mocking-bird.vercel.app` only if unavailable).
-3. Root `vercel.json` is preconfigured for monorepo auto-deploys (`pnpm install`, `pnpm build`, `outputDirectory: apps/web/.vercel/output`, `framework: null`). Every `git push origin main` deploys automatically without manual pushes.
-4. Add all environment variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables** (Production & Preview) and deploy.
+## 4. Vercel Auto-Deploy Setup (Git-Linked to `CurseCobX/mockingbird`)
+1. Vercel project `mocking-bird` (`https://mocking-bird.vercel.app` — used because `mockingbird.vercel.app` is already taken on Vercel) is configured via root `vercel.json` (`pnpm install`, `pnpm build`, `outputDirectory: apps/web/.vercel/output`, `framework: null`).
+2. In **Vercel -> Project Settings -> Git**, connect `CurseCobX/mockingbird` (Production Branch: `main`) after authorizing the Vercel GitHub App on the private repo so every `git push origin main` auto-deploys without manual pushes.
+3. Add all environment variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables** (Production & Preview) and redeploy.
 
 ## 5. Credits & Support
 - Built & maintained by **Lumination Spectre** (fellow JEE aspirant) — Support email: `subbyshoot@gmail.com`.
