@@ -148,8 +148,8 @@ importers:
         specifier: 5.0.1
         version: 5.0.1
       to-words:
-        specifier: 5.6.1
-        version: 5.6.1
+        specifier: 7.5.1
+        version: 7.5.1
       tw-animate-css:
         specifier: 1.4.0
         version: 1.4.0
@@ -6713,8 +6713,8 @@ packages:
     resolution: {integrity: sha512-41wJyvKep3yT2tyPqX/4blcfybknGB4D+oETKLs7Q76UiPqRpUJK3hr1nxelyYO0PHKVzJwlu0aCeEAsGI6rpw==}
     engines: {node: '>=20'}
 
-  to-words@5.6.1:
-    resolution: {integrity: sha512-I2tQDzfUjFUbBiRFkoN4qYvm88us5h/hXayyfsszlWK21NY5fGRU0BOURrejmh55isf6lEt1rCstW9ezkdXFyw==}
+  to-words@7.5.1:
+    resolution: {integrity: sha512-tyN2Hi5G/0upOwqmRvanW8F7sBKqoNNmk98e+lzCbu/MxTuG1Re3H0q7tIoQZUev4cJYSsUXfjGBVHym7l2meQ==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
@@ -14580,7 +14580,7 @@ snapshots:
       '@sindresorhus/base62': 1.0.0
       reserved-identifiers: 1.2.0
 
-  to-words@5.6.1: {}
+  to-words@7.5.1: {}
 
   toidentifier@1.0.1: {}
 
