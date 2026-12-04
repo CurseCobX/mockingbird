@@ -67,8 +67,8 @@ importers:
         specifier: 4.4.2
         version: 4.4.2
       dexie:
-        specifier: 4.4.4
-        version: 4.4.4
+        specifier: 4.4.7
+        version: 4.4.7
       dompurify:
         specifier: 3.4.12
         version: 3.4.12
@@ -4088,8 +4088,8 @@ packages:
       '@modelcontextprotocol/sdk':
         optional: true
 
-  dexie@4.4.4:
-    resolution: {integrity: sha512-jIwsYI8Os2hgnqc6O49YwFDKGc5v5QjGx0wPVp543ip1F53VFAKMLthV2pQosQcVTv3eAskTWYspOx195PM0FQ==}
+  dexie@4.4.7:
+    resolution: {integrity: sha512-wemFiCl3DTCnfzyqepUTX1ugbYbkTrw3aEZOG7YjAOUoEQB5g5PrEywPzk5JpbX/SxqQ9IvjUpxCDIEjoOWEfA==}
 
   didyoumean@1.2.2:
     resolution: {integrity: sha512-gxtyfqMg7GKyhQmb056K7M3xszy/myH8w+B4RT+QXBQsvAOdc3XymqDDPHx1BgPgsdAA5SIifona89YtRATDzw==}
@@ -11049,7 +11049,7 @@ snapshots:
       - vite
       - webpack
 
-  dexie@4.4.4: {}
+  dexie@4.4.7: {}
 
   didyoumean@1.2.2: {}
 
