@@ -31,10 +31,9 @@
             class="bg-transparent text-sm font-semibold text-cyan-300 focus:outline-none"
             @change="savePreferences"
           >
-            <option value="nta" class="bg-slate-900">NTA</option>
-            <option value="allen" class="bg-slate-900">Allen</option>
-            <option value="fiitjee" class="bg-slate-900">FIITJEE</option>
-            <option value="default" class="bg-slate-900">Default</option>
+            <option value="nta" class="bg-slate-900">NTA Classic</option>
+            <option value="apple_glass" class="bg-slate-900">Apple Glass</option>
+            <option value="gay_ui" class="bg-slate-900">Gay UI 🏳️‍🌈</option>
           </select>
         </div>
 
@@ -156,7 +155,10 @@
               <td class="px-4 py-3 text-slate-400 text-xs">
                 {{ new Date(att.createdAt).toLocaleString() }}
               </td>
-              <td class="px-4 py-3 text-right">
+              <td class="px-4 py-3 text-right flex justify-end gap-2">
+                <NuxtLink :to="`/test/retest?attemptId=${att.id}&filter=wrong`">
+                  <BaseButton size="sm" variant="outline" label="Retest Errors" />
+                </NuxtLink>
                 <NuxtLink :to="`/analysis/${att.id}`">
                   <BaseButton size="sm" variant="outline" label="View Analysis" />
                 </NuxtLink>
@@ -198,7 +200,10 @@ const tests = ref<DashboardTest[]>([])
 const attempts = ref<DashboardAttempt[]>([])
 
 const targetScore = ref(session.value?.user?.targetScore ?? 200)
-const preferredCbtTheme = ref(session.value?.user?.preferredCbtTheme ?? 'nta')
+const rawPrefTheme = session.value?.user?.preferredCbtTheme
+const preferredCbtTheme = ref(
+  rawPrefTheme === 'apple_glass' || rawPrefTheme === 'gay_ui' ? rawPrefTheme : 'nta',
+)
 const leaderboardOptIn = ref(session.value?.user?.leaderboardOptIn ?? false)
 
 async function loadData() {

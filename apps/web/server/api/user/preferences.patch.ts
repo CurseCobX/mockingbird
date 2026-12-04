@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from '../../utils/supabase'
 
 const preferencesSchema = z.object({
   targetScore: z.number().int().min(0).max(360).optional(),
-  preferredCbtTheme: z.enum(['nta', 'allen', 'fiitjee', 'default']).optional(),
+  preferredCbtTheme: z.enum(['nta', 'apple_glass', 'gay_ui', 'allen', 'fiitjee', 'default']).optional(),
   leaderboardOptIn: z.boolean().optional(),
 })
 

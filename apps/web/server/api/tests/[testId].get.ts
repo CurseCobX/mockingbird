@@ -8,8 +8,8 @@ const uuidSchema = z.string().uuid()
 export default defineEventHandler(async (event) => {
   await requirePaidUser(event)
 
-  const id = getRouterParam(event, 'id')
-  const parsed = uuidSchema.safeParse(id)
+  const testId = getRouterParam(event, 'testId')
+  const parsed = uuidSchema.safeParse(testId)
   if (!parsed.success) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid test ID.' })
   }

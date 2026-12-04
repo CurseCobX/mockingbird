@@ -10,7 +10,7 @@
           Review bookmarked questions, mistake tags, and revision notes across all tests.
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <select
           v-model="selectedTag"
           class="rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-sm text-slate-200"
@@ -18,6 +18,9 @@
           <option value="">All Mistake Tags</option>
           <option v-for="tag in availableTags" :key="tag" :value="tag">{{ tag }}</option>
         </select>
+        <NuxtLink :to="selectedTag ? `/test/retest?tag=${encodeURIComponent(selectedTag)}` : '/test/retest'">
+          <BaseButton label="Launch Mini Retest" icon-name="mdi:target" />
+        </NuxtLink>
       </div>
     </div>
 

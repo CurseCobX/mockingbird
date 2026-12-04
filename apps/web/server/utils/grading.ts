@@ -43,6 +43,14 @@ export function sanitizeTestMetadata<T>(input: T): T {
   return input
 }
 
+export function getSubjectIdealTimeSec(subject: string): number {
+  const s = subject.trim().toLowerCase()
+  if (s.includes('chem')) return 90
+  if (s.includes('phy')) return 150
+  if (s.includes('math')) return 180
+  return 120
+}
+
 type ValidQuestionResult = Omit<QuestionResult, 'status'> & { status: ValidQuestionResultStatus }
 
 export function evaluateQuestionServer(
@@ -78,10 +86,13 @@ export function evaluateQuestionServer(
     }
 
     if (type === 'mcq') {
-      if (
+      const userNum = Number(answer)
+      const isMatch = (
         answer === questionCorrectAnswer
-        || (Array.isArray(questionCorrectAnswer) && questionCorrectAnswer.includes(answer as number))
-      ) {
+        || (Number.isFinite(userNum) && !Array.isArray(questionCorrectAnswer) && Number(questionCorrectAnswer) === userNum)
+        || (Array.isArray(questionCorrectAnswer) && questionCorrectAnswer.map(Number).includes(userNum))
+      )
+      if (isMatch && answer !== null && answer !== undefined && answer !== '') {
         result.marks = marks.cm
         result.status = 'correct'
         result.accuracyNumerator = 1
@@ -111,11 +122,14 @@ export function evaluateQuestionServer(
             return result
           }
         }
-        else if (Number.isFinite(answerFloat) && parseFloat(maybeRangeAnswerStr) === answerFloat) {
-          result.marks = marks.cm
-          result.status = 'correct'
-          result.accuracyNumerator = 1
-          return result
+        else {
+          const targetFloat = parseFloat(maybeRangeAnswerStr)
+          if (Number.isFinite(answerFloat) && Number.isFinite(targetFloat) && Math.abs(targetFloat - answerFloat) < 1e-6) {
+            result.marks = marks.cm
+            result.status = 'correct'
+            result.accuracyNumerator = 1
+            return result
+          }
         }
       }
       result.marks = marks.im
@@ -165,8 +179,8 @@ export function evaluateQuestionServer(
       }
     }
     else {
-      const userAnswers = new Set(Array.isArray(answer) ? (answer as number[]) : [])
-      const correctAnswers = new Set(Array.isArray(questionCorrectAnswer) ? (questionCorrectAnswer as number[]) : [])
+      const userAnswers = new Set(Array.isArray(answer) ? (answer as number[]).map(Number) : [])
+      const correctAnswers = new Set(Array.isArray(questionCorrectAnswer) ? (questionCorrectAnswer as number[]).map(Number) : [])
       const isSubset = [...userAnswers].every(a => correctAnswers.has(a))
 
       if (isSubset && userAnswers.size > 0) {
@@ -283,21 +297,130 @@ function buildOverview(testResultData: TestResultData): TestResultOverview['over
   return overview
 }
 
+export interface QuizrrBucketSummary {
+  count: number
+  timeSpentSec: number
+  queIds: number[]
+}
+
+export interface QuizrrPhaseMetric {
+  label: string
+  startMin: number
+  endMin: number
+  timeSpentSec: number
+  attempts: number
+  correct: number
+  incorrect: number
+  accuracy: number
+  marksDelta: number
+}
+
+export interface QuizrrPainfulQuestion {
+  queId: number
+  secQueId: number
+  section: string
+  subject: string
+  reasonTags: Array<'overtime_wrong' | 'confused_unattempted' | 'flipped_right_to_wrong'>
+  timeSpentSec: number
+  idealTimeSec: number
+  visitCount: number
+  resultStatus: QuestionResult['status']
+  marksLost: number
+}
+
+export interface QuizrrQuestionJourneyItem {
+  queId: number
+  secQueId: number
+  section: string
+  subject: string
+  visitCount: number
+  firstVisitElapsedSec: number | null
+  totalTimeSec: number
+  finalStatus: TestResultQuestionData['status']
+  resultStatus: QuestionResult['status']
+  wrongAttemptPreviouslyCorrect: boolean
+  previouslyCorrectAnswer: QuestionAnswer | null
+  answerHistory: Array<{
+    elapsedSec: number
+    eventType: TestLog['type']
+    answer: QuestionAnswer
+  }>
+}
+
 export interface QuizrrAnalyticsPayload {
   score: number
   maxMarks: number
   accuracy: number
+  attemptRate: number
   totalQuestions: number
   attemptedCount: number
   correctCount: number
   incorrectCount: number
   partialCount: number
   unattemptedCount: number
+  notVisitedCount: number
   totalTimeSec: number
   wastedTimeSec: number
   incorrectTimeSec: number
   unattemptedTimeSec: number
   correctTimeSec: number
+  scorePotential: Array<{
+    reductionPercent: 25 | 50 | 75 | 100
+    questionsFixed: number
+    potentialScore: number
+    noNegativeScore: number
+    potentialAccuracy: number
+    scoreGain: number
+  }>
+  attemptBuckets: {
+    idealTimesBySubject: Record<string, number>
+    perfect: QuizrrBucketSummary
+    wasted: QuizrrBucketSummary
+    overtime: QuizrrBucketSummary
+    confused: QuizrrBucketSummary
+  }
+  timeQuality: {
+    correctTimeSec: number
+    incorrectTimeSec: number
+    unattemptedTimeSec: number
+    totalTimeSec: number
+    productiveRatioPercent: number
+  }
+  phaseBreakdown: QuizrrPhaseMetric[]
+  fatigueAlert: {
+    triggered: boolean
+    earlyAccuracy: number
+    lateAccuracy: number
+    lateIncorrectCount: number
+    message: string
+  }
+  subjectOrderStrategy: {
+    attemptOrder: string[]
+    subjectSwitches: number
+    segments: Array<{
+      subject: string
+      startMin: number
+      endMin: number
+      durationSec: number
+      questionsVisited: number
+      answersSaved: number
+    }>
+  }
+  questionJourney: {
+    visitOrder: Array<{
+      step: number
+      queId: number
+      secQueId: number
+      section: string
+      subject: string
+      elapsedSec: number
+      durationSec: number
+      eventType: TestLog['type']
+    }>
+    perQuestion: QuizrrQuestionJourneyItem[]
+    previouslyCorrectWrongQueIds: number[]
+  }
+  painfulQuestions: QuizrrPainfulQuestion[]
   answerFlips: {
     totalFlips: number
     rightToWrong: number
@@ -310,10 +433,12 @@ export interface QuizrrAnalyticsPayload {
     score: number
     maxMarks: number
     accuracy: number
+    attemptRate: number
     correct: number
     incorrect: number
     partial: number
     unattempted: number
+    notVisited: number
     totalQuestions: number
     timeSpentSec: number
   }>
@@ -330,6 +455,8 @@ export function gradeAttemptServerSide(params: {
   testData: TestInterfaceJsonOutput['testData']
   testSummary: TestSummaryDataTableRow[]
   testLogs: TestLog[]
+  startedAt?: number
+  finishedAt?: number
   testResultOverview?: TestResultOverview
   testNotes?: TestNotes
   answerKey: TestAnswerKeyData
@@ -340,6 +467,8 @@ export function gradeAttemptServerSide(params: {
     testData,
     testSummary,
     testLogs,
+    startedAt,
+    finishedAt,
     testNotes,
     answerKey,
     appVersion = '2.6.0',
@@ -410,8 +539,8 @@ export function gradeAttemptServerSide(params: {
 
   const testResultOverview: TestResultOverview = {
     testName: testConfig.testName,
-    testStartTime: startedLog?.timestamp ?? Date.now(),
-    testEndTime: finishedLog?.timestamp ?? Date.now(),
+    testStartTime: startedAt ?? startedLog?.timestamp ?? Date.now(),
+    testEndTime: finishedAt ?? finishedLog?.timestamp ?? Date.now(),
     testDuration: testConfig.testDurationInSeconds,
     overview: computedOverview,
   }
@@ -427,23 +556,39 @@ export function gradeAttemptServerSide(params: {
     ...(testNotes ? { testNotes } : {}),
   }
 
-  // Compute Quizrr-grade analytics
+  // ---- Quizrr+ Telemetry Analytics ----
   let correctTimeSec = 0
   let incorrectTimeSec = 0
   let unattemptedTimeSec = 0
   let partialCount = 0
   let unattemptedCount = 0
+  let notVisitedCount = 0
 
+  const idealTimesBySubject: Record<string, number> = {}
+  const attemptBuckets = {
+    idealTimesBySubject,
+    perfect: { count: 0, timeSpentSec: 0, queIds: [] as number[] },
+    wasted: { count: 0, timeSpentSec: 0, queIds: [] as number[] },
+    overtime: { count: 0, timeSpentSec: 0, queIds: [] as number[] },
+    confused: { count: 0, timeSpentSec: 0, queIds: [] as number[] },
+  }
+
+  const incorrectQuestions: TestResultQuestionData[] = []
   const subjectBreakdown: QuizrrAnalyticsPayload['subjectBreakdown'] = []
 
   for (const [subject, subjectData] of Object.entries(testResultData)) {
+    const idealTime = getSubjectIdealTimeSec(subject)
+    idealTimesBySubject[subject] = idealTime
+
     let subScore = 0
     let subMax = 0
     let subCorrect = 0
     let subIncorrect = 0
     let subPartial = 0
     let subUnattempted = 0
+    let subNotVisited = 0
     let subTotalQ = 0
+    let subAttempted = 0
     let subTime = 0
     let subAccNum = 0
     let subAccDen = 0
@@ -454,32 +599,74 @@ export function gradeAttemptServerSide(params: {
         subTotalQ++
         subMax += q.marks.max ?? q.marks.cm
         subScore += q.result.marks
-        subTime += q.timeSpent || 0
+        const qTime = Math.max(0, Math.round(q.timeSpent || 0))
+        subTime += qTime
+
+        if (q.status === 'notVisited') {
+          subNotVisited++
+          notVisitedCount++
+        }
+        if (q.status === 'answered' || q.status === 'markedAnswered') {
+          subAttempted++
+        }
 
         if (q.result.status === 'correct' || q.result.status === 'bonus' || q.result.status === 'dropped') {
           subCorrect++
-          correctTimeSec += q.timeSpent || 0
+          correctTimeSec += qTime
           if (q.result.status === 'correct') {
             subAccNum += q.result.accuracyNumerator
             subAccDen += 1
           }
+
+          if (qTime <= idealTime) {
+            attemptBuckets.perfect.count++
+            attemptBuckets.perfect.timeSpentSec += qTime
+            attemptBuckets.perfect.queIds.push(q.queId)
+          }
+          else {
+            attemptBuckets.overtime.count++
+            attemptBuckets.overtime.timeSpentSec += qTime
+            attemptBuckets.overtime.queIds.push(q.queId)
+          }
         }
         else if (q.result.status === 'incorrect') {
           subIncorrect++
-          incorrectTimeSec += q.timeSpent || 0
+          incorrectTimeSec += qTime
           subAccDen += 1
+          incorrectQuestions.push(q)
+
+          attemptBuckets.wasted.count++
+          attemptBuckets.wasted.timeSpentSec += qTime
+          attemptBuckets.wasted.queIds.push(q.queId)
         }
         else if (q.result.status === 'partial') {
           subPartial++
           partialCount++
-          correctTimeSec += q.timeSpent || 0
+          correctTimeSec += qTime
           subAccNum += q.result.accuracyNumerator
           subAccDen += 1
+
+          if (qTime <= idealTime) {
+            attemptBuckets.perfect.count++
+            attemptBuckets.perfect.timeSpentSec += qTime
+            attemptBuckets.perfect.queIds.push(q.queId)
+          }
+          else {
+            attemptBuckets.overtime.count++
+            attemptBuckets.overtime.timeSpentSec += qTime
+            attemptBuckets.overtime.queIds.push(q.queId)
+          }
         }
         else {
           subUnattempted++
           unattemptedCount++
-          unattemptedTimeSec += q.timeSpent || 0
+          unattemptedTimeSec += qTime
+
+          if (qTime > 0) {
+            attemptBuckets.confused.count++
+            attemptBuckets.confused.timeSpentSec += qTime
+            attemptBuckets.confused.queIds.push(q.queId)
+          }
         }
       }
     }
@@ -489,17 +676,79 @@ export function gradeAttemptServerSide(params: {
       score: Math.round(subScore * 100) / 100,
       maxMarks: Math.round(subMax * 100) / 100,
       accuracy: subAccDen ? Math.round((subAccNum / subAccDen) * 10000) / 100 : 0,
+      attemptRate: subTotalQ ? Math.round((subAttempted / subTotalQ) * 10000) / 100 : 0,
       correct: subCorrect,
       incorrect: subIncorrect,
       partial: subPartial,
       unattempted: subUnattempted,
+      notVisited: subNotVisited,
       totalQuestions: subTotalQ,
       timeSpentSec: subTime,
     })
   }
 
-  // Analyze answer flips and visits from testLogs
+  const score = Math.round((computedOverview.marksObtained?.all ?? 0) * 100) / 100
+  const maxMarks = Math.round((computedOverview.maxMarks?.all ?? 0) * 100) / 100
+  const accuracy = computedOverview.accuracy?.all ?? 0
+  const totalQuestions = computedOverview.totalQuestions?.all ?? 0
+  const attemptedCount = computedOverview.qAttempted?.all ?? 0
+  const attemptRate = totalQuestions ? Math.round((attemptedCount / totalQuestions) * 10000) / 100 : 0
+  const totalTimeSec = computedOverview.totalTimeSpent?.all ?? 0
+
+  // Score Potential (25%, 50%, 75%, 100% fewer errors)
+  const sortedIncorrect = [...incorrectQuestions].sort((a, b) => {
+    const lossA = Math.abs(a.marks?.cm ?? 4) + Math.abs(a.marks?.im ?? 1)
+    const lossB = Math.abs(b.marks?.cm ?? 4) + Math.abs(b.marks?.im ?? 1)
+    return lossB - lossA
+  })
+  const baseDen = (computedOverview.correctQ?.all ?? 0) + partialCount + incorrectQuestions.length
+  const baseAccNum = (computedOverview.correctQ?.all ?? 0) + partialCount * 0.5
+
+  const scorePotential: QuizrrAnalyticsPayload['scorePotential'] = ([25, 50, 75, 100] as const).map((pct) => {
+    const fixedCount = Math.round((sortedIncorrect.length * pct) / 100)
+    const fixedItems = sortedIncorrect.slice(0, fixedCount)
+    const penaltySaved = fixedItems.reduce((acc, q) => acc + Math.abs(q.marks?.im ?? 1), 0)
+    const marksGainedIfCorrect = fixedItems.reduce((acc, q) => acc + Math.abs(q.marks?.cm ?? 4) + Math.abs(q.marks?.im ?? 1), 0)
+    const potentialScore = Math.round((score + marksGainedIfCorrect) * 100) / 100
+    const noNegativeScore = Math.round((score + penaltySaved) * 100) / 100
+    const potentialAccuracy = baseDen > 0
+      ? Math.round((Math.min(baseDen, baseAccNum + fixedCount) / baseDen) * 10000) / 100
+      : 0
+
+    return {
+      reductionPercent: pct,
+      questionsFixed: fixedCount,
+      potentialScore,
+      noNegativeScore,
+      potentialAccuracy,
+      scoreGain: Math.round(marksGainedIfCorrect * 100) / 100,
+    }
+  })
+
+  // Walk testLogs for Phase Breakdown, Subject-Order Strategy, Question Journey & Right->Wrong detection
+  const sortedLogs = [...testLogs].sort((a, b) => a.timestamp - b.timestamp)
+  const initialRemainingSec = startedLog?.testTime ?? testConfig.testDurationInSeconds ?? 10800
+  const getElapsedSec = (log: TestLog) => Math.max(0, initialRemainingSec - (log.testTime ?? initialRemainingSec))
+
+  // 6 30-min phases (0-30m .. 150-180m)
+  const phaseBreakdown: QuizrrPhaseMetric[] = Array.from({ length: 6 }, (_, idx) => ({
+    label: `${idx * 30}-${(idx + 1) * 30}m`,
+    startMin: idx * 30,
+    endMin: (idx + 1) * 30,
+    timeSpentSec: 0,
+    attempts: 0,
+    correct: 0,
+    incorrect: 0,
+    accuracy: 0,
+    marksDelta: 0,
+  }))
+
   const visitsMap = new Map<number, number>()
+  const firstVisitMap = new Map<number, number>()
+  const answerHistoryMap = new Map<number, QuizrrQuestionJourneyItem['answerHistory']>()
+  const wasEverCorrectMap = new Map<number, { isCorrect: boolean, answer: QuestionAnswer | null }>()
+  const visitOrder: QuizrrAnalyticsPayload['questionJourney']['visitOrder'] = []
+
   const answerFlips = {
     totalFlips: 0,
     rightToWrong: 0,
@@ -508,21 +757,126 @@ export function gradeAttemptServerSide(params: {
     clearedAnswer: 0,
   }
 
-  for (const log of testLogs) {
-    if (log.type === 'currentQuestion' && log.current?.queId) {
-      visitsMap.set(log.current.queId, (visitsMap.get(log.current.queId) || 0) + 1)
+  // Track subject strategy segments
+  const strategySegments: QuizrrAnalyticsPayload['subjectOrderStrategy']['segments'] = []
+  const attemptOrder: string[] = []
+  let activeSubjectSegment: (typeof strategySegments)[number] | null = null
+  let activeSegVisitedQueIds = new Set<number>()
+
+  const getLogSubject = (queId: number, section?: string) => {
+    const q = flatQuestionsByQueId.get(queId)
+    if (q?.subject) return q.subject
+    if (section) {
+      for (const [sub, subData] of Object.entries(testResultData)) {
+        if (section in subData) return sub
+      }
     }
-    if (log.type === 'answerCleared') {
-      answerFlips.clearedAnswer++
+    return 'General'
+  }
+
+  let prevElapsed = 0
+  let prevQueId: number | null = null
+  const finalSavedPhasePerQue = new Map<number, number>()
+
+  for (const log of sortedLogs) {
+    const elapsedSec = getElapsedSec(log)
+    const phaseIdx = Math.min(5, Math.floor(elapsedSec / 1800))
+    const qId = log.current?.queId
+    const deltaSec = Math.max(0, elapsedSec - prevElapsed)
+
+    if (prevQueId !== null && deltaSec > 0 && deltaSec <= testConfig.testDurationInSeconds) {
+      const prevPhaseIdx = Math.min(5, Math.floor(prevElapsed / 1800))
+      phaseBreakdown[prevPhaseIdx]!.timeSpentSec += deltaSec
     }
-    if (log.type === 'answerSaved') {
-      const prevAnswer = log.actionDetails?.prevAnswer
-      const nextAnswer = log.current?.answer
-      if (prevAnswer !== null && prevAnswer !== undefined && JSON.stringify(prevAnswer) !== JSON.stringify(nextAnswer)) {
-        answerFlips.totalFlips++
-        const q = flatQuestionsByQueId.get(log.current.queId)
-        if (q) {
-          const wasCorrect = evaluateQuestionServer({ ...q, status: 'answered', answer: prevAnswer as QuestionAnswer }, q.result.correctAnswer).status === 'correct'
+
+    if (qId && flatQuestionsByQueId.has(qId)) {
+      const q = flatQuestionsByQueId.get(qId)!
+      const subj = getLogSubject(qId, log.current?.section)
+
+      if (log.type === 'currentQuestion' || log.type === 'testStarted' || log.type === 'testResumed') {
+        visitsMap.set(qId, (visitsMap.get(qId) || 0) + 1)
+        if (!firstVisitMap.has(qId)) {
+          firstVisitMap.set(qId, elapsedSec)
+        }
+
+        visitOrder.push({
+          step: visitOrder.length + 1,
+          queId: qId,
+          secQueId: q.secQueId,
+          section: q.section,
+          subject: subj,
+          elapsedSec,
+          durationSec: Math.max(0, Math.round(log.current?.timeSpent || 0)),
+          eventType: log.type,
+        })
+
+        // Subject strategy tracking
+        if (!activeSubjectSegment || activeSubjectSegment.subject !== subj) {
+          if (activeSubjectSegment) {
+            activeSubjectSegment.endMin = Math.round((elapsedSec / 60) * 100) / 100
+            activeSubjectSegment.durationSec = Math.max(0, elapsedSec - Math.round(activeSubjectSegment.startMin * 60))
+            activeSubjectSegment.questionsVisited = activeSegVisitedQueIds.size
+            strategySegments.push(activeSubjectSegment)
+          }
+          activeSegVisitedQueIds = new Set([qId])
+          activeSubjectSegment = {
+            subject: subj,
+            startMin: Math.round((elapsedSec / 60) * 100) / 100,
+            endMin: Math.round((elapsedSec / 60) * 100) / 100,
+            durationSec: 0,
+            questionsVisited: 1,
+            answersSaved: 0,
+          }
+        }
+        else {
+          activeSegVisitedQueIds.add(qId)
+        }
+      }
+
+      // Inspect intermediate & saved answers for "Wrong Attempt, Previously Correct" + flips
+      const candidateAnswers: QuestionAnswer[] = []
+      if (log.type === 'currentAnswer' && log.actionDetails && 'currentAnswer' in log.actionDetails) {
+        candidateAnswers.push(log.actionDetails.currentAnswer as QuestionAnswer)
+      }
+      if (log.type === 'answerSaved') {
+        if (log.actionDetails && 'prevAnswer' in log.actionDetails) {
+          candidateAnswers.push(log.actionDetails.prevAnswer as QuestionAnswer)
+        }
+        candidateAnswers.push(log.current.answer)
+        finalSavedPhasePerQue.set(qId, phaseIdx)
+
+        if (!attemptOrder.includes(subj)) {
+          attemptOrder.push(subj)
+        }
+        if (activeSubjectSegment && activeSubjectSegment.subject === subj) {
+          activeSubjectSegment.answersSaved++
+        }
+      }
+      if (log.type === 'answerCleared') {
+        answerFlips.clearedAnswer++
+        if (log.actionDetails && 'prevAnswer' in log.actionDetails) {
+          candidateAnswers.push(log.actionDetails.prevAnswer as QuestionAnswer)
+        }
+      }
+
+      for (const cand of candidateAnswers) {
+        if (cand === null || cand === undefined || cand === '') continue
+        const history = answerHistoryMap.get(qId) ?? []
+        history.push({ elapsedSec, eventType: log.type, answer: cand })
+        answerHistoryMap.set(qId, history)
+
+        const evalRes = evaluateQuestionServer({ ...q, status: 'answered', answer: cand }, q.result.correctAnswer)
+        if (evalRes.status === 'correct') {
+          wasEverCorrectMap.set(qId, { isCorrect: true, answer: cand })
+        }
+      }
+
+      if (log.type === 'answerSaved') {
+        const prevAnswer = log.actionDetails?.prevAnswer as QuestionAnswer | undefined
+        const nextAnswer = log.current?.answer
+        if (prevAnswer !== null && prevAnswer !== undefined && JSON.stringify(prevAnswer) !== JSON.stringify(nextAnswer)) {
+          answerFlips.totalFlips++
+          const wasCorrect = evaluateQuestionServer({ ...q, status: 'answered', answer: prevAnswer }, q.result.correctAnswer).status === 'correct'
           const isNowCorrect = q.result.status === 'correct'
           if (wasCorrect && !isNowCorrect) answerFlips.rightToWrong++
           else if (!wasCorrect && isNowCorrect) answerFlips.wrongToRight++
@@ -530,7 +884,81 @@ export function gradeAttemptServerSide(params: {
         }
       }
     }
+
+    prevElapsed = elapsedSec
+    if (qId) prevQueId = qId
   }
+
+  if (activeSubjectSegment) {
+    activeSubjectSegment.endMin = Math.round((prevElapsed / 60) * 100) / 100
+    activeSubjectSegment.durationSec = Math.max(0, prevElapsed - Math.round(activeSubjectSegment.startMin * 60))
+    activeSubjectSegment.questionsVisited = activeSegVisitedQueIds.size
+    strategySegments.push(activeSubjectSegment)
+  }
+
+  // Ensure all subjects with answered questions appear in attemptOrder even if testLogs was minimal
+  for (const [sub, subData] of Object.entries(testResultData)) {
+    const hasAttempt = Object.values(subData).some(sec =>
+      Object.values(sec).some(q => q.status === 'answered' || q.status === 'markedAnswered'),
+    )
+    if (hasAttempt && !attemptOrder.includes(sub)) {
+      attemptOrder.push(sub)
+    }
+  }
+
+  // Attribute question final outcomes into their saved phase
+  for (const q of flatQuestionsByQueId.values()) {
+    if (q.result.status === 'notConsidered') continue
+    if (q.status === 'answered' || q.status === 'markedAnswered') {
+      const pIdx = finalSavedPhasePerQue.get(q.queId) ?? 0
+      const phase = phaseBreakdown[pIdx]!
+      phase.attempts++
+      phase.marksDelta += q.result.marks
+      if (q.result.status === 'correct' || q.result.status === 'bonus' || q.result.status === 'dropped') {
+        phase.correct++
+      }
+      else if (q.result.status === 'incorrect') {
+        phase.incorrect++
+      }
+    }
+  }
+
+  for (const phase of phaseBreakdown) {
+    const den = phase.correct + phase.incorrect
+    phase.accuracy = den > 0 ? Math.round((phase.correct / den) * 10000) / 100 : 0
+    phase.marksDelta = Math.round(phase.marksDelta * 100) / 100
+    phase.timeSpentSec = Math.round(phase.timeSpentSec)
+  }
+
+  // Late-stage fatigue alert (compare phases 0-3 vs phases 4-5)
+  const earlyPhases = phaseBreakdown.slice(0, 4)
+  const latePhases = phaseBreakdown.slice(4, 6)
+  const earlyCorrect = earlyPhases.reduce((s, p) => s + p.correct, 0)
+  const earlyWrong = earlyPhases.reduce((s, p) => s + p.incorrect, 0)
+  const lateCorrect = latePhases.reduce((s, p) => s + p.correct, 0)
+  const lateWrong = latePhases.reduce((s, p) => s + p.incorrect, 0)
+  const earlyAcc = (earlyCorrect + earlyWrong) > 0 ? Math.round((earlyCorrect / (earlyCorrect + earlyWrong)) * 10000) / 100 : 0
+  const lateAcc = (lateCorrect + lateWrong) > 0 ? Math.round((lateCorrect / (lateCorrect + lateWrong)) * 10000) / 100 : 0
+  const lateTotal = lateCorrect + lateWrong
+  const fatigueTriggered = lateTotal >= 3 && (
+    (earlyAcc - lateAcc >= 12)
+    || ((lateWrong / lateTotal) > 0.45)
+  )
+
+  const fatigueAlert = {
+    triggered: fatigueTriggered,
+    earlyAccuracy: earlyAcc,
+    lateAccuracy: lateAcc,
+    lateIncorrectCount: lateWrong,
+    message: fatigueTriggered
+      ? `Late-stage accuracy dropped from ${earlyAcc}% (0-120m) to ${lateAcc}% (120-180m) with ${lateWrong} errors.`
+      : 'No significant late-stage accuracy drop detected.',
+  }
+
+  // Per-question journey + painful questions
+  const perQuestion: QuizrrQuestionJourneyItem[] = []
+  const previouslyCorrectWrongQueIds: number[] = []
+  const painfulQuestions: QuizrrPainfulQuestion[] = []
 
   let visitedOnce = 0
   let revisited = 0
@@ -538,32 +966,119 @@ export function gradeAttemptServerSide(params: {
   let maxVisitsOnSingleQ = 0
 
   for (const q of flatQuestionsByQueId.values()) {
-    const visits = visitsMap.get(q.queId) || (q.status !== 'notVisited' ? 1 : 0)
-    if (visits === 0) neverVisited++
-    else if (visits === 1) visitedOnce++
+    if (q.result.status === 'notConsidered') continue
+
+    const visitCount = visitsMap.get(q.queId) || (q.status !== 'notVisited' ? 1 : 0)
+    if (visitCount === 0) neverVisited++
+    else if (visitCount === 1) visitedOnce++
     else revisited++
-    if (visits > maxVisitsOnSingleQ) maxVisitsOnSingleQ = visits
+    if (visitCount > maxVisitsOnSingleQ) maxVisitsOnSingleQ = visitCount
+
+    const prevCorrectRecord = wasEverCorrectMap.get(q.queId)
+    const wrongAttemptPreviouslyCorrect = Boolean(
+      prevCorrectRecord?.isCorrect && q.result.status === 'incorrect',
+    )
+
+    if (wrongAttemptPreviouslyCorrect) {
+      previouslyCorrectWrongQueIds.push(q.queId)
+    }
+
+    perQuestion.push({
+      queId: q.queId,
+      secQueId: q.secQueId,
+      section: q.section,
+      subject: q.subject,
+      visitCount,
+      firstVisitElapsedSec: firstVisitMap.get(q.queId) ?? null,
+      totalTimeSec: Math.max(0, Math.round(q.timeSpent || 0)),
+      finalStatus: q.status,
+      resultStatus: q.result.status,
+      wrongAttemptPreviouslyCorrect,
+      previouslyCorrectAnswer: wrongAttemptPreviouslyCorrect ? (prevCorrectRecord?.answer ?? null) : null,
+      answerHistory: answerHistoryMap.get(q.queId) ?? [],
+    })
+
+    const idealTime = idealTimesBySubject[q.subject] ?? 120
+    const qTime = Math.max(0, Math.round(q.timeSpent || 0))
+    const reasonTags: QuizrrPainfulQuestion['reasonTags'] = []
+
+    if (q.result.status === 'incorrect' && qTime > idealTime) {
+      reasonTags.push('overtime_wrong')
+    }
+    if (q.result.status === 'notAnswered' && (qTime >= 30 || visitCount >= 2)) {
+      reasonTags.push('confused_unattempted')
+    }
+    if (wrongAttemptPreviouslyCorrect) {
+      reasonTags.push('flipped_right_to_wrong')
+    }
+
+    if (reasonTags.length > 0) {
+      painfulQuestions.push({
+        queId: q.queId,
+        secQueId: q.secQueId,
+        section: q.section,
+        subject: q.subject,
+        reasonTags,
+        timeSpentSec: qTime,
+        idealTimeSec: idealTime,
+        visitCount,
+        resultStatus: q.result.status,
+        marksLost: q.result.status === 'incorrect'
+          ? Math.abs(q.marks?.cm ?? 4) + Math.abs(q.marks?.im ?? 1)
+          : (q.marks?.cm ?? 4),
+      })
+    }
   }
 
-  const score = Math.round((computedOverview.marksObtained?.all ?? 0) * 100) / 100
-  const maxMarks = Math.round((computedOverview.maxMarks?.all ?? 0) * 100) / 100
-  const accuracy = computedOverview.accuracy?.all ?? 0
+  painfulQuestions.sort((a, b) => {
+    const scoreA = (a.reasonTags.includes('flipped_right_to_wrong') ? 1000 : 0) + a.timeSpentSec
+    const scoreB = (b.reasonTags.includes('flipped_right_to_wrong') ? 1000 : 0) + b.timeSpentSec
+    return scoreB - scoreA
+  })
+
+  const productiveRatioPercent = totalTimeSec > 0
+    ? Math.round((correctTimeSec / totalTimeSec) * 10000) / 100
+    : 0
 
   const analyticsJson: QuizrrAnalyticsPayload = {
     score,
     maxMarks,
     accuracy,
-    totalQuestions: computedOverview.totalQuestions?.all ?? 0,
-    attemptedCount: computedOverview.qAttempted?.all ?? 0,
+    attemptRate,
+    totalQuestions,
+    attemptedCount,
     correctCount: computedOverview.correctQ?.all ?? 0,
     incorrectCount: computedOverview.incorrectQ?.all ?? 0,
     partialCount,
     unattemptedCount,
-    totalTimeSec: computedOverview.totalTimeSpent?.all ?? 0,
+    notVisitedCount,
+    totalTimeSec,
     wastedTimeSec: incorrectTimeSec + unattemptedTimeSec,
     incorrectTimeSec,
     unattemptedTimeSec,
     correctTimeSec,
+    scorePotential,
+    attemptBuckets,
+    timeQuality: {
+      correctTimeSec,
+      incorrectTimeSec,
+      unattemptedTimeSec,
+      totalTimeSec,
+      productiveRatioPercent,
+    },
+    phaseBreakdown,
+    fatigueAlert,
+    subjectOrderStrategy: {
+      attemptOrder,
+      subjectSwitches: Math.max(0, strategySegments.length - 1),
+      segments: strategySegments,
+    },
+    questionJourney: {
+      visitOrder,
+      perQuestion,
+      previouslyCorrectWrongQueIds,
+    },
+    painfulQuestions,
     answerFlips,
     subjectBreakdown,
     revisitStats: {
