@@ -27,7 +27,10 @@ export default defineNuxtConfig({
       ],
     },
   },
-  css: ['./app/assets/css/main.css'],
+  css: ['./app/assets/css/main.css', './app/assets/css/liquid-glass.css'],
+  echarts: {
+    charts: ['BarChart'],
+  },
   site: {
     url: process.env.NUXT_PUBLIC_SITE_URL || 'https://mockingbird.vercel.app',
   },

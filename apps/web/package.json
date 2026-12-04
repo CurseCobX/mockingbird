@@ -40,6 +40,7 @@
         "dompurify": "3.4.12",
         "echarts": "6.1.0",
         "fflate": "0.8.3",
+        "html-to-image": "^1.11.13",
         "jszip": "^3.10.2",
         "liquidjs": "10.27.2",
         "lucide-vue-next": "1.0.0",

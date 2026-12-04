@@ -1,133 +1,117 @@
 <template>
   <header
     v-show="!isFullscreen"
-    class="border-b border-white/10 bg-background/80 backdrop-blur-xl"
+    class="shrink-0 z-30 px-3 sm:px-6 pt-3 pb-2"
   >
-    <nav>
-      <div class="flex w-full h-14 items-center px-3 sm:px-5">
+    <nav class="mx-auto max-w-7xl lg-dock px-3 sm:px-4 h-14 flex items-center gap-2 sm:gap-4">
+      <NuxtLink
+        to="/dashboard"
+        class="flex items-center gap-2 font-bold text-base sm:text-lg tracking-tight lg-text-primary pl-1 shrink-0"
+      >
+        <span class="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 shadow-sm">
+          <Icon name="mdi:bird" size="1.2rem" />
+        </span>
+        <span>Mockingbird</span>
+      </NuxtLink>
+
+      <!-- Floating Glass Navigation Pills -->
+      <div
+        v-if="session?.hasAccess"
+        class="hidden md:flex items-center gap-1 mx-auto"
+      >
         <NuxtLink
-          to="/dashboard"
-          class="flex items-center gap-2 font-bold text-xl tracking-tight text-emerald-400"
+          v-for="item in visibleMenuItems"
+          :key="item.href"
+          v-slot="{ isActive }"
+          :to="item.href"
+        >
+          <span
+            class="lg-pill flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold cursor-pointer"
+            :class="isActive
+              ? 'lg-pill-active'
+              : 'lg-text-secondary hover:bg-white/10 border-transparent'"
+          >
+            <Icon :name="item.icon" size="1.05rem" />
+            <span>{{ item.title }}</span>
+          </span>
+        </NuxtLink>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 ml-auto shrink-0">
+        <button
+          type="button"
+          class="lg-pill px-2.5 py-1.5 text-xs font-semibold lg-text-secondary hover:bg-white/15 flex items-center gap-1.5 cursor-pointer"
+          :title="glassMode === 'dark' ? 'Switch to Light Glass' : 'Switch to Dark Glass'"
+          @click="toggleGlassTheme()"
         >
           <Icon
-            name="mdi:bird"
-            size="1.5rem"
-            class="text-emerald-400"
+            :name="glassMode === 'dark' ? 'mdi:weather-sunny' : 'mdi:weather-night'"
+            size="1rem"
           />
-          <span>Mockingbird</span>
-          <span class="hidden sm:inline text-xs font-medium text-cyan-400/90 border border-cyan-500/30 rounded-full px-2 py-0.5">
-            JEE CBT
+          <span class="hidden sm:inline">{{ glassMode === 'dark' ? 'Light' : 'Dark' }}</span>
+        </button>
+
+        <template v-if="session?.authenticated && session.user">
+          <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs lg-text-primary">
+            <img
+              v-if="session.user.avatarUrl"
+              :src="session.user.avatarUrl"
+              alt="Avatar"
+              class="size-5 rounded-full object-cover"
+            >
+            <span class="max-w-36 truncate font-medium">{{ session.user.email }}</span>
+          </div>
+          <button
+            type="button"
+            class="lg-pill px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-500/15 flex items-center gap-1 cursor-pointer"
+            @click="logout()"
+          >
+            <Icon name="mdi:logout" size="0.95rem" />
+            <span class="hidden sm:inline">Sign Out</span>
+          </button>
+        </template>
+        <NuxtLink v-else to="/unlock">
+          <span class="lg-pill lg-pill-active px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+            <Icon name="mdi:login" size="0.95rem" />
+            <span>Sign In</span>
           </span>
         </NuxtLink>
 
-        <div
-          v-if="session?.hasAccess"
-          class="hidden md:flex items-center gap-1 mx-auto"
-        >
-          <NuxtLink
-            v-for="item in visibleMenuItems"
-            :key="item.href"
-            v-slot="{ isActive }"
-            :to="item.href"
-            class="outline-hidden rounded-lg transition-all"
-          >
-            <div
-              class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors"
-              :class="isActive
-                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                : 'text-slate-300 hover:text-white hover:bg-white/5'"
+        <!-- Mobile Dock Sheet -->
+        <UiSheet v-if="session?.hasAccess">
+          <UiSheetTrigger as-child>
+            <button
+              type="button"
+              class="md:hidden lg-pill p-2 lg-text-primary cursor-pointer"
+              title="Navigation Menu"
             >
-              <Icon
-                :name="item.icon"
-                size="1.15rem"
-              />
-              <span>{{ item.title }}</span>
-            </div>
-          </NuxtLink>
-        </div>
-
-        <div class="flex gap-2 items-center ml-auto">
-          <template v-if="session?.authenticated && session.user">
-            <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-slate-200">
-              <img
-                v-if="session.user.avatarUrl"
-                :src="session.user.avatarUrl"
-                alt="Avatar"
-                class="size-5 rounded-full object-cover"
+              <Icon name="material-symbols:menu-rounded" size="1.15rem" />
+            </button>
+          </UiSheetTrigger>
+          <UiSheetContent side="right">
+            <UiSheetHeader class="p-4">
+              <UiSheetTitle class="text-lg">Mockingbird</UiSheetTitle>
+            </UiSheetHeader>
+            <div class="p-3 space-y-2">
+              <UiSheetClose
+                v-for="item in visibleMenuItems"
+                :key="item.href"
+                as-child
               >
-              <span class="max-w-36 truncate">{{ session.user.email }}</span>
+                <NuxtLink
+                  v-slot="{ isActive }"
+                  :to="item.href"
+                  class="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition"
+                  :class="isActive ? 'bg-emerald-500/15 text-emerald-400' : 'hover:bg-white/10'"
+                >
+                  <Icon :name="item.icon" size="1.2rem" />
+                  <span>{{ item.title }}</span>
+                </NuxtLink>
+              </UiSheetClose>
             </div>
-            <BaseButton
-              variant="outline"
-              size="sm"
-              label="Sign out"
-              icon-name="mdi:logout"
-              @click="logout()"
-            />
-          </template>
-          <NuxtLink
-            v-else
-            to="/unlock"
-          >
-            <BaseButton
-              variant="outline"
-              size="sm"
-              label="Sign in"
-              icon-name="mdi:login"
-            />
-          </NuxtLink>
-
-          <BaseButton
-            variant="outline"
-            size="icon"
-            title="Toggle Fullscreen"
-            class="text-emerald-400 hidden sm:flex"
-            icon-name="material-symbols:fullscreen"
-            icon-size="1.4rem"
-            @click="toggleFullscreen()"
-          />
-
-          <UiSheet v-if="session?.hasAccess">
-            <UiSheetTrigger as-child>
-              <BaseButton
-                variant="outline"
-                size="icon"
-                title="Menu & Settings"
-                icon-name="material-symbols:menu-rounded"
-              />
-            </UiSheetTrigger>
-            <UiSheetContent side="right">
-              <UiSheetHeader class="p-3">
-                <UiSheetTitle class="mx-auto text-xl pb-0">
-                  Mockingbird Menu
-                </UiSheetTitle>
-              </UiSheetHeader>
-              <UiScrollArea class="[&>div]:pb-5 px-3">
-                <ul class="grid grid-cols-1 gap-2 py-2">
-                  <li
-                    v-for="item in visibleMenuItems"
-                    :key="item.href"
-                  >
-                    <UiSheetClose as-child>
-                      <NuxtLink
-                        v-slot="{ isActive }"
-                        :to="item.href"
-                        class="flex items-center gap-2.5 p-2.5 rounded-lg border border-white/10 hover:bg-white/5"
-                        :class="isActive ? 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10' : ''"
-                      >
-                        <Icon
-                          :name="item.icon"
-                          size="1.25rem"
-                        />
-                        <span class="text-base font-semibold">{{ item.title }}</span>
-                      </NuxtLink>
-                    </UiSheetClose>
-                  </li>
-                </ul>
-              </UiScrollArea>
-            </UiSheetContent>
-          </UiSheet>
-        </div>
+          </UiSheetContent>
+        </UiSheet>
       </div>
     </nav>
   </header>
@@ -136,8 +120,9 @@
 <script lang="ts" setup>
 import { MAIN_NAV_BAR_HEIGHT } from '#layers/shared/shared/constants'
 
-const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
+const { isFullscreen } = useFullscreen()
 const { session, logout } = useMockingbirdSession()
+const { glassMode, toggleGlassTheme } = useLiquidGlassTheme()
 
 const mainNavBarHeightCssVar = useCssVar(
   MAIN_NAV_BAR_HEIGHT.cssVar,
@@ -172,7 +157,7 @@ const visibleMenuItems = computed(() => {
 
   if (session.value?.isAdmin) {
     items.push({
-      title: 'Admin Uploader',
+      title: 'Admin',
       href: '/admin',
       icon: 'material-symbols:admin-panel-settings-rounded',
     })
