@@ -31,6 +31,17 @@
         <!-- Step 1: Google Identity -->
         <div class="mt-6">
           <div
+            v-if="oauthErrorMessage"
+            class="mb-5 rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs text-rose-100 flex items-start gap-2.5"
+          >
+            <Icon name="mdi:alert-circle-outline" size="1.15rem" class="shrink-0 mt-0.5 text-rose-300" />
+            <div>
+              <div class="font-semibold text-rose-200">Sign-In Incomplete</div>
+              <p class="mt-0.5 leading-relaxed text-rose-100/90">{{ oauthErrorMessage }}</p>
+            </div>
+          </div>
+
+          <div
             v-if="!session?.authenticated"
             class="liquid-subcard rounded-2xl p-6 text-center"
           >
@@ -116,7 +127,7 @@
                   <span>UTR Submitted — Awaiting Confirmation</span>
                 </div>
                 <p class="mt-1.5 text-xs text-slate-200">
-                  Recorded UTR: <span class="font-mono font-bold text-white">{{ submittedUtr }}</span>
+                  Recorded UTR: <span class="font-mono font-bold text-white">{{ submittedUtr }}</span>. Automated verification runs every <span class="font-semibold text-cyan-200">5 minutes</span>.
                 </p>
                 <div class="mt-3 flex gap-2">
                   <BaseButton
@@ -185,7 +196,7 @@
               <span>Need Help / Stuck After Paying?</span>
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">
-              Built by <span class="font-semibold text-white">Lumination Spectre</span> (fellow JEE aspirant). If your access didn’t unlock within 2 minutes of paying ₹{{ unlockPrice }}+, email your Gmail &amp; payment screenshot + 12-digit UTR to
+              Built &amp; curated by <span class="font-semibold text-white">Lumination Spectre</span> (fellow JEE aspirant). Automated payment checks run every <span class="font-semibold text-cyan-200">5 minutes</span> — if your access hasn’t unlocked within 5 minutes of paying ₹{{ unlockPrice }}+, email your Gmail &amp; payment screenshot + 12-digit UTR to
               <a
                 href="mailto:subbyshoot@gmail.com?subject=Mockingbird%20Payment%20Support"
                 class="font-mono font-semibold text-emerald-300 underline decoration-emerald-400/50 hover:text-emerald-200"
@@ -207,7 +218,22 @@
 
 <script setup lang="ts">
 const runtimeConfig = useRuntimeConfig()
+const route = useRoute()
 const { session, refreshSession } = useMockingbirdSession()
+
+const oauthErrorMessage = computed(() => {
+  const err = typeof route.query.error === 'string' ? route.query.error : ''
+  if (err === 'oauth_failed') {
+    return 'Google Sign-In could not complete. Ensure Google OAuth Client ID/Secret, Session Secret, and Supabase keys are configured in Vercel.'
+  }
+  if (err === 'missing_email') {
+    return 'Google did not return an email address for your account.'
+  }
+  if (err === 'db_error') {
+    return 'Signed in with Google, but failed to reach Supabase database. Check SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and schema setup.'
+  }
+  return err ? `Authentication error: ${err}` : ''
+})
 
 const unlockPrice = computed(() => Math.max(250, session.value?.minPrice || runtimeConfig.public.unlockPriceInr || 250))
 const fampayUpiId = computed(() => runtimeConfig.public.fampayUpiId || '')
@@ -253,7 +279,7 @@ async function submitUtr() {
     }
 
     submittedUtr.value = res.submittedUtr
-    successMessage.value = 'UTR recorded! Once our payment webhook confirms your transfer, access unlocks automatically.'
+    successMessage.value = 'UTR recorded! Automated verification checks emails every 5 minutes and unlocks access automatically.'
     await refreshSession()
   }
   catch (err: unknown) {

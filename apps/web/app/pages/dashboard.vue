@@ -325,7 +325,7 @@
       <!-- Credits & Support Footer -->
       <footer class="lg-card px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs lg-text-muted">
         <p>
-          Mockingbird · Built by <span class="font-semibold lg-text-primary">Lumination Spectre</span> (fellow JEE aspirant) · CBT engine powered by <span class="lg-text-secondary">pdf2cbt</span>
+          Mockingbird · Built &amp; curated by <span class="font-semibold lg-text-primary">Lumination Spectre</span> (fellow JEE aspirant)
         </p>
         <p>
           Need support? Email

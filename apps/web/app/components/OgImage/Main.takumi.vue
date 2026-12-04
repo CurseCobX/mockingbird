@@ -1,6 +1,6 @@
 <script setup lang="ts">
-const title = 'PDF2CBT'
-const description = 'Turn PDF of questions into CBT (Computer Based Test).'
+const title = 'Mockingbird'
+const description = 'Private JEE CBT & Analytics — Built by Lumination Spectre.'
 </script>
 
 <template>

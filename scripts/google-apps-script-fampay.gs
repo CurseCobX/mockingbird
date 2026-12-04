@@ -14,8 +14,8 @@
  *        (update if you attach a custom domain or another available .vercel.app alias)
  *      - WEBHOOK_SECRET  = <exact same WEBHOOK_SECRET configured in Vercel>
  *      - MIN_PRICE_INR   = 250
- * 4. Run `installOneMinuteTrigger()` once from the editor toolbar to authorize
- *    Gmail + UrlFetch permissions and start polling every 1 minute.
+ * 4. Run `installFiveMinuteTrigger()` once from the editor toolbar to authorize
+ *    Gmail + UrlFetch permissions and start polling every 5 minutes.
  * 5. Optional: run `dryRunLatestUnread()` to inspect regex parsing without mutating Gmail or DB.
  */
 
@@ -48,10 +48,10 @@ function getConfig_() {
 }
 
 /**
- * Installs a time-driven trigger running processPaymentEmails every 1 minute.
+ * Installs a time-driven trigger running processPaymentEmails every 5 minutes.
  * Safe to run multiple times (clears duplicate triggers for processPaymentEmails).
  */
-function installOneMinuteTrigger() {
+function installFiveMinuteTrigger() {
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
     if (triggers[i].getHandlerFunction() === 'processPaymentEmails') {
@@ -61,10 +61,10 @@ function installOneMinuteTrigger() {
 
   ScriptApp.newTrigger('processPaymentEmails')
     .timeBased()
-    .everyMinutes(1)
+    .everyMinutes(5)
     .create();
 
-  Logger.log('Installed 1-minute trigger for processPaymentEmails.');
+  Logger.log('Installed 5-minute trigger for processPaymentEmails.');
 }
 
 /**
@@ -118,7 +118,7 @@ function processPaymentEmails() {
         msg.markRead();
       } else if (result.status === 404) {
         // Student may have paid on UPI before submitting their 12-digit UTR on /unlock.
-        // Keep unread so the next 1-minute tick retries automatically.
+        // Keep unread so the next 5-minute tick retries automatically.
         Logger.log('Pending UTR %s (INR %s): user has not submitted UTR yet (HTTP 404). Will retry.', parsed.utr, parsed.amount);
       } else if (result.status === 400) {
         Logger.log('Rejected payment for UTR %s (INR %s): %s', parsed.utr, parsed.amount, result.body);

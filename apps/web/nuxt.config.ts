@@ -19,10 +19,16 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'Mockingbird — Private JEE CBT & Analytics',
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
+        { rel: 'shortcut icon', href: '/favicon.ico' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+      ],
       meta: [
         {
           name: 'description',
-          content: 'Private JEE CBT testing & Quizrr-grade performance analytics platform.',
+          content: 'Private JEE CBT testing & performance analytics platform by Lumination Spectre.',
         },
       ],
     },

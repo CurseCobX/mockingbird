@@ -158,7 +158,7 @@
           <!-- Quick Settings & Layout JSON Import -->
           <div class="ios26-subpill rounded-[1.35rem] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="text-xs text-slate-700">
-              <span class="font-bold">pdf2cbt Layout &amp; Timer Controls:</span>
+              <span class="font-bold">Layout &amp; Timer Controls:</span>
               Zoom {{ appSettings.pages.testInterface.size }}% ·
               Offset {{ uiSettings.mainLayout.offsetTestDurationInSeconds }}s ·
               Numbering: {{ currentTestState.questionsNumberingOrderType }}
@@ -639,7 +639,7 @@
           <div class="space-y-4 pb-8">
             <UiCard class="py-3">
               <UiCardHeader>
-                <UiCardTitle class="text-sm">pdf2cbt.settings.json Import / Export</UiCardTitle>
+                <UiCardTitle class="text-sm">Layout Settings JSON Import / Export</UiCardTitle>
               </UiCardHeader>
               <UiCardContent class="flex gap-2 flex-wrap">
                 <label class="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold cursor-pointer hover:bg-white/5">
@@ -951,7 +951,7 @@ const THEME_OPTIONS: Array<{
     id: 'nta',
     label: 'NTA Classic',
     shortLabel: 'NTA',
-    description: 'Authentic JEE Main NTA CBT layout and 5-state palette from pdf2cbt.',
+    description: 'Authentic JEE Main NTA CBT layout and 5-state palette.',
     swatch: '#7d00b3',
   },
   {
@@ -1623,7 +1623,7 @@ function importSettingsJson(e: Event) {
         persistSettingsToLocalStorage()
       }
     })
-    .catch((err: unknown) => useErrorToast('Invalid pdf2cbt.settings.json:', err))
+    .catch((err: unknown) => useErrorToast('Invalid settings JSON:', err))
 }
 
 function exportSettingsJson() {
@@ -1632,7 +1632,7 @@ function exportSettingsJson() {
     uiSettings: utilCloneJson(uiSettings.value),
   }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: MIME_TYPE.json })
-  utilSaveFile('pdf2cbt.settings.json', blob)
+  utilSaveFile('mockingbird.settings.json', blob)
 }
 
 function resetSettings() {

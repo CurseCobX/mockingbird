@@ -25,7 +25,7 @@
    - `MOCKINGBIRD_URL`: `https://mocking-bird-ivory.vercel.app` (or your custom domain)
    - `WEBHOOK_SECRET`: exact match of Vercel's `WEBHOOK_SECRET`
    - `MIN_PRICE_INR`: `250`
-5. Run `installOneMinuteTrigger()` once to authorize Gmail + `UrlFetchApp` and auto-verify UTRs every 1 minute (`POST /api/confirm-payment` with `Authorization: Bearer <WEBHOOK_SECRET>` and `{ "utr": "<12-digit-utr>", "amount": 250 }`).
+5. Run `installFiveMinuteTrigger()` once to authorize Gmail + `UrlFetchApp` and auto-verify UTRs every 5 minutes (`POST /api/confirm-payment` with `Authorization: Bearer <WEBHOOK_SECRET>` and `{ "utr": "<12-digit-utr>", "amount": 250 }`).
 
 ## 4. Vercel Auto-Deploy Setup (Git-Linked to `CurseCobX/mockingbird`)
 1. Vercel project `mocking-bird` (assigned `https://mocking-bird-ivory.vercel.app` — both `mockingbird.vercel.app` and `mocking-bird.vercel.app` are already in use globally by other Vercel accounts) is configured via root `vercel.json` (`pnpm install`, `pnpm build`, `outputDirectory: .vercel/output`, `framework: null`).
@@ -34,13 +34,12 @@
 4. Add all environment variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables** (Production & Preview) and redeploy.
 
 ## 5. Credits & Support
-- Built & maintained by **Lumination Spectre** (fellow JEE aspirant) — Support email: `subbyshoot@gmail.com`.
-- Built directly on top of [`TheMoonVyy/pdf2cbt`](https://github.com/TheMoonVyy/pdf2cbt) (AGPL-3.0-or-later, `LICENSE` preserved).
+- Built & curated by **Lumination Spectre** (fellow JEE aspirant) — Support email: `subbyshoot@gmail.com`.
 
 ## 6. Admin Test Publishing
 1. Ensure your Gmail is listed in `ADMIN_EMAILS`.
 2. Sign in with Google and visit `/admin`.
-3. Upload a `pdf2cbt` Test `.zip` (with `data.json` + `{Section}__--__{secQueId}__--__{part}.png`) and `pdf2cbt_answer_key.json`.
+3. Upload a Test Archive `.zip` (with `data.json` + `{Section}__--__{secQueId}__--__{part}.png`) and `answer_key.json`.
 4. Verify:
    - `GET /api/tests/<id>` never contains `answer` or `answer_key_json`.
    - `/api/asset/<testId>/<filename>` returns PNGs with `Cache-Control: private, max-age=3600` only when authenticated & paid.

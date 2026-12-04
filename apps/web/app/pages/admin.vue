@@ -4,7 +4,7 @@
       <div>
         <h1 class="text-2xl font-bold text-emerald-400">Admin Test Uploader</h1>
         <p class="text-sm text-slate-400">
-          Upload a pdf2cbt Test <code>.zip</code> + <code>pdf2cbt_answer_key.json</code>. Answers are stripped from client metadata and stored securely server-side.
+          Upload a Test Archive <code>.zip</code> + <code>answer_key.json</code>. Answers are stripped from client metadata and stored securely server-side.
         </p>
       </div>
       <NuxtLink to="/dashboard">
@@ -40,7 +40,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="rounded-xl border border-white/10 p-4 bg-white/5">
-              <UiLabel for="zip_file" class="mb-1.5 block font-semibold">1. pdf2cbt Test ZIP (.zip)</UiLabel>
+              <UiLabel for="zip_file" class="mb-1.5 block font-semibold">1. Test Archive ZIP (.zip)</UiLabel>
               <p class="text-xs text-slate-400 mb-2">
                 Contains <code>data.json</code> and PNGs named <code>{Section}__--__{secQueId}__--__{part}.png</code>.
               </p>
@@ -54,7 +54,7 @@
             </div>
 
             <div class="rounded-xl border border-white/10 p-4 bg-white/5">
-              <UiLabel for="key_file" class="mb-1.5 block font-semibold">2. Answer Key JSON (pdf2cbt_answer_key.json)</UiLabel>
+              <UiLabel for="key_file" class="mb-1.5 block font-semibold">2. Answer Key JSON (answer_key.json)</UiLabel>
               <p class="text-xs text-slate-400 mb-2">
                 Contains <code>testConfig</code>, <code>testData</code> / <code>pdfCropperData</code>, and <code>testAnswerKey</code>.
               </p>

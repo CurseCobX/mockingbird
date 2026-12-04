@@ -64,8 +64,7 @@
 
       <div class="mt-8 pt-5 border-t border-white/10 text-xs text-slate-400 space-y-1">
         <p>
-          Built &amp; curated by <span class="text-slate-200 font-semibold">Lumination Spectre</span> (fellow JEE aspirant) ·
-          CBT core based on <span class="text-slate-300">pdf2cbt</span>
+          Built &amp; curated by <span class="text-slate-200 font-semibold">Lumination Spectre</span> · Fellow JEE Aspirant
         </p>
         <p>
           Support &amp; payment help:
