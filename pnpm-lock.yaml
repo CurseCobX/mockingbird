@@ -94,8 +94,8 @@ importers:
         specifier: 14.3.0
         version: 14.3.0
       markdown-it-attrs:
-        specifier: 5.0.0
-        version: 5.0.0(markdown-it@14.3.0)
+        specifier: 5.0.1
+        version: 5.0.1(markdown-it@14.3.0)
       markdown-it-block-embed:
         specifier: 0.0.3
         version: 0.0.3
@@ -5274,8 +5274,8 @@ packages:
   magicast@0.5.3:
     resolution: {integrity: sha512-pVKE4UdSQ7DvHzivsCIFx2BJn1mHG6KsyrFcaxFx6tONdneEuThrDx0Cj3AMg58KyN4pzYT+LHOotxDQDjNvkw==}
 
-  markdown-it-attrs@5.0.0:
-    resolution: {integrity: sha512-7Wvp3Fc1YsHsj1oRKli1DGAMyGhozldtU99wEl4plc6OBsv1WZB+zT3Lgm1/49rVMvXWiYXbUU8rz3X6VVGKaQ==}
+  markdown-it-attrs@5.0.1:
+    resolution: {integrity: sha512-dTP49/FLERwbgqmfIG5LwnC99qecIJYalKQbl3pY+7Hajk+Z+cazeEZaKwofpM9KFxvfRVF0UN9GYxKKAakfNg==}
     engines: {node: '>=6'}
     peerDependencies:
       markdown-it: '>= 9.0.0'
@@ -12509,7 +12509,7 @@ snapshots:
       '@babel/types': 7.29.7
       source-map-js: 1.2.1
 
-  markdown-it-attrs@5.0.0(markdown-it@14.3.0):
+  markdown-it-attrs@5.0.1(markdown-it@14.3.0):
     dependencies:
       markdown-it: 14.3.0
 
