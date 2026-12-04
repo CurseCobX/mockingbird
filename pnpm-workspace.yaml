@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+
+shamefullyHoist: true
+strictPeerDependencies: false
+
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - '@tailwindcss/oxide'
+  - better-sqlite3
+  - esbuild
+  - sharp
+  - unrs-resolver
+  - vue-demi

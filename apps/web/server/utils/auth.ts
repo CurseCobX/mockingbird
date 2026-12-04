@@ -1,0 +1,133 @@
+import type { H3Event } from 'h3'
+import { getSupabaseAdmin } from './supabase'
+
+export interface DbUserRow {
+  email: string
+  name: string | null
+  avatar_url: string | null
+  is_paid: boolean
+  submitted_utr: string | null
+  paid_at: string | null
+  target_score: number
+  preferred_cbt_theme: string
+  leaderboard_opt_in: boolean
+  created_at?: string
+}
+
+export interface AuthContext {
+  authenticated: boolean
+  user: DbUserRow | null
+  isPaid: boolean
+  isAdmin: boolean
+  hasAccess: boolean
+}
+
+export function getAdminEmailSet(): Set<string> {
+  const raw = useRuntimeConfig().adminEmails || ''
+  return new Set(
+    raw
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean),
+  )
+}
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false
+  return getAdminEmailSet().has(email.trim().toLowerCase())
+}
+
+export async function getAuthContext(event: H3Event): Promise<AuthContext> {
+  if (event.context._mockingbirdAuth) {
+    return event.context._mockingbirdAuth as AuthContext
+  }
+
+  const session = await getUserSession(event)
+  const sessionEmail = typeof session?.user?.email === 'string'
+    ? session.user.email.trim().toLowerCase()
+    : ''
+
+  if (!sessionEmail) {
+    const empty: AuthContext = {
+      authenticated: false,
+      user: null,
+      isPaid: false,
+      isAdmin: false,
+      hasAccess: false,
+    }
+    event.context._mockingbirdAuth = empty
+    return empty
+  }
+
+  const admin = isAdminEmail(sessionEmail)
+  const supabase = getSupabaseAdmin()
+
+  const { data: dbUser, error } = await supabase
+    .from('users')
+    .select('email, name, avatar_url, is_paid, submitted_utr, paid_at, target_score, preferred_cbt_theme, leaderboard_opt_in')
+    .eq('email', sessionEmail)
+    .maybeSingle()
+
+  if (error) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: `Failed to verify user record: ${error.message}`,
+    })
+  }
+
+  const resolvedUser: DbUserRow = dbUser ?? {
+    email: sessionEmail,
+    name: typeof session.user?.name === 'string' ? session.user.name : null,
+    avatar_url: typeof session.user?.avatarUrl === 'string' ? session.user.avatarUrl : null,
+    is_paid: false,
+    submitted_utr: null,
+    paid_at: null,
+    target_score: 200,
+    preferred_cbt_theme: 'nta',
+    leaderboard_opt_in: false,
+  }
+
+  const isPaid = Boolean(resolvedUser.is_paid)
+  const ctx: AuthContext = {
+    authenticated: true,
+    user: resolvedUser,
+    isPaid,
+    isAdmin: admin,
+    hasAccess: isPaid || admin,
+  }
+  event.context._mockingbirdAuth = ctx
+  return ctx
+}
+
+export async function requireAuthenticatedUser(event: H3Event): Promise<AuthContext & { user: DbUserRow }> {
+  const ctx = await getAuthContext(event)
+  if (!ctx.authenticated || !ctx.user) {
+    throw createError({
+      statusCode: 401,
+      statusMessage: 'Authentication required. Please sign in with Google.',
+    })
+  }
+  return ctx as AuthContext & { user: DbUserRow }
+}
+
+export async function requirePaidUser(event: H3Event): Promise<AuthContext & { user: DbUserRow }> {
+  const ctx = await requireAuthenticatedUser(event)
+  if (!ctx.hasAccess) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Paid access required. Complete verification on /unlock.',
+    })
+  }
+  return ctx
+}
+
+export async function requireAdminUser(event: H3Event): Promise<AuthContext & { user: DbUserRow }> {
+  const ctx = await requireAuthenticatedUser(event)
+  if (!ctx.isAdmin) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Admin access required.',
+    })
+  }
+  return ctx
+}
