@@ -28,7 +28,7 @@
 5. Run `installOneMinuteTrigger()` once to authorize Gmail + `UrlFetchApp` and auto-verify UTRs every 1 minute (`POST /api/confirm-payment` with `Authorization: Bearer <WEBHOOK_SECRET>` and `{ "utr": "<12-digit-utr>", "amount": 250 }`).
 
 ## 4. Vercel Auto-Deploy Setup (Git-Linked to `CurseCobX/mockingbird`)
-1. Vercel project `mocking-bird` (assigned `https://mocking-bird-ivory.vercel.app` — both `mockingbird.vercel.app` and `mocking-bird.vercel.app` are already in use globally by other Vercel accounts) is configured via root `vercel.json` (`pnpm install`, `pnpm build`, `outputDirectory: apps/web/.vercel/output`, `framework: null`).
+1. Vercel project `mocking-bird` (assigned `https://mocking-bird-ivory.vercel.app` — both `mockingbird.vercel.app` and `mocking-bird.vercel.app` are already in use globally by other Vercel accounts) is configured via root `vercel.json` (`pnpm install`, `pnpm build`, `outputDirectory: .vercel/output`, `framework: null`).
 2. In **Vercel -> Project Settings -> Git**, connect `CurseCobX/mockingbird` (Production Branch: `main`) after authorizing the Vercel GitHub App on the private repo so every `git push origin main` auto-deploys without manual pushes.
 3. In **Vercel -> Project Settings -> Deployment Protection**, disable Vercel Authentication on Production (keep Preview-only or Off) so students' Google OAuth and the `harshit0616t@gmail.com` Apps Script webhook are not gated by a Vercel login wall.
 4. Add all environment variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables** (Production & Preview) and redeploy.
